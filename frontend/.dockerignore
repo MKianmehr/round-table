@@ -1,0 +1,42 @@
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# Node
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.npm
+.yarn
+
+# Next.js
+.next
+out
+next-env.d.ts.bak
+
+# Test / coverage
+coverage
+.nyc_output
+
+# Editors / OS
+.idea
+.vscode
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Secrets / env (must NEVER ship in image)
+.env
+.env.*
+!.env.example
+
+# Docs / meta files unneeded at runtime
+README.md
+AGENTS.md
+CLAUDE.md
+Dockerfile*
+.dockerignore

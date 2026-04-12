@@ -1,0 +1,30 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.12.5
+    hooks:
+      - id: ruff
+        name: ruff-check
+        files: ^backend/
+        exclude: ^backend/(test_.*\.py|.*test.*\.py)
+        args: [--fix]
+      - id: ruff-format
+        name: ruff-format
+        files: ^backend/
+        exclude: ^backend/(test_.*\.py|.*test.*\.py)
+
+  - repo: local
+    hooks:
+      - id: eslint
+        name: eslint (frontend)
+        entry: bash -c 'cd frontend && npx --no-install eslint --fix --max-warnings=0 "${@#frontend/}"' --
+        language: system
+        files: ^frontend/.*\.(js|jsx|ts|tsx|mjs|cjs)$
+        exclude: ^frontend/(node_modules|\.next|public)/
+        pass_filenames: true
+
+      - id: tsc
+        name: tsc --noEmit (frontend)
+        entry: bash -c 'cd frontend && npx --no-install tsc --noEmit'
+        language: system
+        files: ^frontend/.*\.(ts|tsx)$
+        pass_filenames: false

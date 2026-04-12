@@ -1,0 +1,51 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]>=0.135.3",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+fix = true
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes
+    "I",      # isort
+    "N",      # pep8-naming
+    "UP",     # pyupgrade
+    "B",      # flake8-bugbear
+    "SIM",    # flake8-simplify
+    "ASYNC",  # async mistakes
+    "S",      # bandit security
+    "A",      # flake8-builtins
+    "RET",    # flake8-return
+    "PTH",    # prefer pathlib
+    "ERA",    # commented-out code
+    "RUF",    # ruff-specific
+]
+ignore = [
+    "E501",   # line length — formatter handles it
+    "B008",   # function call in default arg — needed for FastAPI Depends()
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**/*" = ["S101", "S106"]
+"**/migrations/**" = ["E501", "ERA"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.10",
+]
