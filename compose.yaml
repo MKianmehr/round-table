@@ -31,19 +31,23 @@ services:
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-roundtable}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-roundtable}
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-change-me-in-production}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
       LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
       LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-round-table}
+      SUPERUSER_EMAIL: ${SUPERUSER_EMAIL:-admin@roundtable.local}
+      SUPERUSER_PASSWORD: ${SUPERUSER_PASSWORD:-changeme123}
+      SUPERUSER_FULL_NAME: ${SUPERUSER_FULL_NAME:-Admin}
     depends_on:
       db:
         condition: service_healthy
     networks:
       - roundtable
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8000/"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
       interval: 10s
       timeout: 5s
       retries: 5
