@@ -1,5 +1,7 @@
 """LangGraph graph definition for the Round Table agent."""
 
+from typing import Any
+
 from langgraph.graph import END, StateGraph
 
 from src.agents.round_table.nodes import moderator_node, participant_node, summary_node
@@ -58,5 +60,10 @@ def build_graph() -> StateGraph:
     return graph
 
 
-# Pre-compiled graph ready to invoke
-round_table_graph = build_graph().compile()
+def compile_graph(checkpointer: Any = None):
+    """Compile the graph, optionally with a checkpointer for persistent state."""
+    return build_graph().compile(checkpointer=checkpointer)
+
+
+# Pre-compiled graph without checkpointer (for simple/test usage)
+round_table_graph = compile_graph()

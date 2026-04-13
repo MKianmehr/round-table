@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
 from src.api.v1.router import api_v1_router
+from src.chat.checkpointer import close_checkpointer
 from src.core.cache import close_redis
 from src.core.config import get_settings
 from src.core.exceptions import AppError, app_exception_handler
@@ -22,6 +23,7 @@ logging.basicConfig(
 async def lifespan(_app: FastAPI):
     """Startup and shutdown events."""
     yield
+    await close_checkpointer()
     await close_redis()
 
 

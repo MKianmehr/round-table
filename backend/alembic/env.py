@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 from src.auth import models as _auth_models  # noqa: F401
+from src.chat import models as _chat_models  # noqa: F401
 from src.core.config import get_settings
 from src.core.database import Base
 
