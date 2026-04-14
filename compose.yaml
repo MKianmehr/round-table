@@ -75,6 +75,10 @@ services:
     ports:
       - "${FRONTEND_PORT:-3001}:3000"
     environment:
+      # Server-side (Server Actions, proxy.ts) — reach the backend over the
+      # internal docker network. Takes precedence over NEXT_PUBLIC_API_URL.
+      INTERNAL_API_URL: http://backend:8000
+      # Still exposed publicly for any future browser-side calls.
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
       NEXT_TELEMETRY_DISABLED: "1"
     depends_on:
@@ -91,8 +95,11 @@ services:
     develop:
       watch:
         - action: sync
-          path: ./frontend/app
-          target: /app/app
+          path: ./frontend/src
+          target: /app/src
+        - action: sync
+          path: ./frontend/messages
+          target: /app/messages
         - action: sync
           path: ./frontend/public
           target: /app/public

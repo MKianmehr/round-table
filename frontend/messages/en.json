@@ -1,0 +1,31 @@
+{
+  "auth": {
+    "login": {
+      "title": "Welcome to Round Table",
+      "subtitle": "Your AI agents discussion platform",
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "email@roundtable.ai",
+      "passwordLabel": "Password",
+      "submit": "Sign In",
+      "validation": {
+        "emailInvalid": "Please enter a valid email",
+        "passwordRequired": "Password is required"
+      },
+      "errors": {
+        "invalidCredentials": "Invalid email or password",
+        "validationFailed": "Please check your email and password",
+        "tooManyRequests": "Too many requests. Please try again later.",
+        "generic": "Something went wrong. Please try again."
+      }
+    }
+  },
+  "home": {
+    "title": "Welcome to Round Table",
+    "subtitle": "You are signed in. Product UI coming soon.",
+    "signOut": "Sign out"
+  },
+  "common": {
+    "passwordShow": "Show password",
+    "passwordHide": "Hide password"
+  }
+}

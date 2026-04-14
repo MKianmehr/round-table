@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────
+   Design tokens (Onyx-inspired)
+   Light values by default; dark values swap under the media query.
+   Keep this surface small — only the tokens the app actually uses.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  /* Neutrals */
+  --background: #f5f6f8;
+  --background-tint: #ffffff;
+  --foreground: #0a0a0b;
+
+  /* Text scale (higher number = stronger) */
+  --text-01: #8a8f98; /* muted / placeholders */
+  --text-03: #4a5058; /* body secondary */
+  --text-05: #0a0a0b; /* headings, strong body */
+
+  /* Borders */
+  --border-01: #e6e8ec;
+  --border-02: #d1d5db;
+
+  /* Accent (brand primary) */
+  --accent: #111827;
+  --accent-hover: #1f2937;
+  --accent-foreground: #ffffff;
+
+  /* Status */
+  --error: #d64545;
+  --error-bg: #fdecec;
+  --success: #2f855a;
+
+  /* Radii */
+  --radius-card: 1rem;       /* 16px — card corners */
+  --radius-control: 0.5rem;  /* 8px — inputs, buttons */
+
+  /* Shadows */
+  --shadow-card:
+    0 1px 2px 0 rgb(0 0 0 / 0.04),
+    0 8px 24px -4px rgb(0 0 0 / 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0b;
+    --background-tint: #141518;
+    --foreground: #f5f6f8;
+
+    --text-01: #6b7280;
+    --text-03: #9ca3af;
+    --text-05: #f5f6f8;
+
+    --border-01: #24262b;
+    --border-02: #31343a;
+
+    --accent: #f5f6f8;
+    --accent-hover: #e5e7eb;
+    --accent-foreground: #0a0a0b;
+
+    --error: #ef6b6b;
+    --error-bg: #2a1919;
+    --success: #4ade80;
+
+    --shadow-card:
+      0 1px 2px 0 rgb(0 0 0 / 0.6),
+      0 8px 24px -4px rgb(0 0 0 / 0.5);
+  }
+}
+
+@theme inline {
+  /* Expose tokens to Tailwind's utility generator */
+  --color-background: var(--background);
+  --color-background-tint: var(--background-tint);
+  --color-foreground: var(--foreground);
+
+  --color-text-01: var(--text-01);
+  --color-text-03: var(--text-03);
+  --color-text-05: var(--text-05);
+
+  --color-border-01: var(--border-01);
+  --color-border-02: var(--border-02);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-error: var(--error);
+  --color-error-bg: var(--error-bg);
+  --color-success: var(--success);
+
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+
+  --shadow-card: var(--shadow-card);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
