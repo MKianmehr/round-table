@@ -103,6 +103,7 @@ async def send_message(
         # Persist the user's message before streaming begins
         await service.save_user_message(
             thread_id=thread_id,
+            user_id=current_user.id,
             content={
                 "text": data.user_query,
                 "metadata": {

@@ -5,13 +5,9 @@ from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
-from src.auth import models as _auth_models  # noqa: F401
-from src.chat import models as _chat_models  # noqa: F401
+from src import models as _models  # noqa: F401  # populate mapper registry
 from src.core.config import get_settings
 from src.core.database import Base
-
-# Import all models so Alembic can detect them for autogenerate
-from src.users import models as _user_models  # noqa: F401
 
 config = context.config
 
@@ -25,6 +21,17 @@ config.set_main_option("sqlalchemy.url", settings.db.async_url)
 target_metadata = Base.metadata
 
 
+def render_item(type_, obj, autogen_context):
+    """Ensure custom `src.*` column types render fully-qualified and their
+    module is imported at the top of generated migrations.
+    """
+    if type_ == "type" and obj.__class__.__module__.startswith("src."):
+        module = obj.__class__.__module__
+        autogen_context.imports.add(f"import {module}")
+        return f"{module}.{obj.__class__.__name__}()"
+    return False
+
+
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode."""
     url = config.get_main_option("sqlalchemy.url")
@@ -33,13 +40,18 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        render_item=render_item,
     )
     with context.begin_transaction():
         context.run_migrations()
 
 
 def do_run_migrations(connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        render_item=render_item,
+    )
     with context.begin_transaction():
         context.run_migrations()
 

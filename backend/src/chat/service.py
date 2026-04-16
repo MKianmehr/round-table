@@ -49,7 +49,7 @@ class ChatService:
         thread = await self.thread_repo.get_user_thread(thread_id, user_id)
         if not thread:
             raise ChatThreadNotFoundError
-        await self.thread_repo.delete(thread_id)
+        await self.thread_repo.soft_delete(thread)
 
     async def list_messages(
         self,
@@ -69,10 +69,11 @@ class ChatService:
         return [ChatMessageRead.model_validate(m) for m in messages]
 
     async def save_user_message(
-        self, thread_id: uuid.UUID, content: dict
+        self, thread_id: uuid.UUID, user_id: uuid.UUID, content: dict
     ) -> ChatMessage:
         return await self.message_repo.create_message(
             thread_id=thread_id,
             role=MessageRole.USER,
             content=content,
+            user_id=user_id,
         )

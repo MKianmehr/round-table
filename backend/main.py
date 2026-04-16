@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
+from src import models as _models  # noqa: F401  # populate mapper registry
 from src.api.v1.router import api_v1_router
 from src.chat.checkpointer import close_checkpointer
 from src.core.cache import close_redis

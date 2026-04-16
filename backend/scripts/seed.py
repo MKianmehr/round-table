@@ -5,6 +5,7 @@ import logging
 
 from sqlalchemy import inspect, select
 
+from src import models as _models  # noqa: F401  # populate mapper registry
 from src.auth.constants import UserRole
 from src.core.config import get_settings
 from src.core.database import engine, get_session

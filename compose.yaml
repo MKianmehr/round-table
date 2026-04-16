@@ -33,6 +33,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-roundtable}
       AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-change-me-in-production}
+      SECURITY_ENCRYPTION_KEYS: ${SECURITY_ENCRYPTION_KEYS:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}

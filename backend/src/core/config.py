@@ -50,6 +50,23 @@ class SuperuserSettings(BaseSettings):
     FULL_NAME: str = "Admin"
 
 
+class SecuritySettings(BaseSettings):
+    """Reads: SECURITY_ENCRYPTION_KEYS (comma-separated Fernet keys).
+
+    First key encrypts new values; all keys are tried on decrypt (enables rotation).
+    Generate a key with:
+        python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    """
+
+    model_config = SettingsConfigDict(env_prefix="SECURITY_", extra="ignore")
+
+    ENCRYPTION_KEYS: str = ""
+
+    @property
+    def encryption_key_list(self) -> list[str]:
+        return [k.strip() for k in self.ENCRYPTION_KEYS.split(",") if k.strip()]
+
+
 class AppSettings(BaseSettings):
     """Reads: APP_NAME, DEBUG, ENVIRONMENT, LANGSMITH_*, etc."""
 
@@ -74,6 +91,7 @@ class Settings(BaseSettings):
     redis: RedisSettings = RedisSettings()
     auth: AuthSettings = AuthSettings()
     superuser: SuperuserSettings = SuperuserSettings()
+    security: SecuritySettings = SecuritySettings()
 
     # LLM settings live in src.llm.config.LLMSettings (loaded independently)
     # to avoid circular imports — access via: from src.llm.config import LLMSettings

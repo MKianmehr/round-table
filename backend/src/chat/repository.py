@@ -1,9 +1,10 @@
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.chat.models import ChatMessage, ChatThread
+from src.chat.models import ChatMessage, ChatThread, MessageRole
 from src.core.repository import BaseRepository
 
 
@@ -16,7 +17,10 @@ class ChatThreadRepository(BaseRepository[ChatThread]):
     ) -> list[ChatThread]:
         stmt = (
             select(ChatThread)
-            .where(ChatThread.user_id == user_id)
+            .where(
+                ChatThread.user_id == user_id,
+                ChatThread.deleted.is_(False),
+            )
             .order_by(ChatThread.updated_at.desc())
             .offset(skip)
             .limit(limit)
@@ -30,9 +34,15 @@ class ChatThreadRepository(BaseRepository[ChatThread]):
         stmt = select(ChatThread).where(
             ChatThread.id == thread_id,
             ChatThread.user_id == user_id,
+            ChatThread.deleted.is_(False),
         )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def soft_delete(self, thread: ChatThread) -> None:
+        thread.deleted = True
+        thread.deleted_at = datetime.now(UTC)
+        await self.session.flush()
 
 
 class ChatMessageRepository(BaseRepository[ChatMessage]):
@@ -55,13 +65,22 @@ class ChatMessageRepository(BaseRepository[ChatMessage]):
     async def create_message(
         self,
         thread_id: uuid.UUID,
-        role: str,
+        role: MessageRole,
         content: dict,
+        *,
         sender_name: str | None = None,
+        user_id: uuid.UUID | None = None,
+        assistant_id: uuid.UUID | None = None,
+        error: str | None = None,
+        token_count: int | None = None,
     ) -> ChatMessage:
         return await self.create(
             thread_id=thread_id,
             role=role,
             content=content,
             sender_name=sender_name,
+            user_id=user_id,
+            assistant_id=assistant_id,
+            error=error,
+            token_count=token_count,
         )

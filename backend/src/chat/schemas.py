@@ -1,14 +1,11 @@
 import uuid
 from datetime import datetime
-from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from src.chat.models import MessageRole
 
-class MessageRole(StrEnum):
-    USER = "user"
-    ASSISTANT = "assistant"
-    SYSTEM = "system"
+__all__ = ["MessageRole"]
 
 
 # ── Request Schemas ──────────────────────────────────────────
@@ -33,6 +30,10 @@ class ChatMessageRead(BaseModel):
     role: MessageRole
     content: dict
     sender_name: str | None
+    user_id: uuid.UUID | None
+    assistant_id: uuid.UUID | None
+    error: str | None
+    token_count: int | None
     created_at: datetime
 
     model_config = {"from_attributes": True}
