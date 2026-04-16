@@ -14,12 +14,12 @@ from src.agents.round_table.prompts import (
     SUMMARY_SYSTEM,
 )
 from src.agents.round_table.state import RoundTableState
-from src.llm.client import create_chat_model
+from src.llm.factory import smart_llm
 
 
 async def moderator_node(state: RoundTableState) -> dict:
     """The moderator introduces the topic or moves to the next round."""
-    llm = create_chat_model()
+    llm = smart_llm()
     messages = [SystemMessage(content=MODERATOR_SYSTEM), *state["messages"]]
     response = await llm.ainvoke(messages)
     return {
@@ -30,7 +30,7 @@ async def moderator_node(state: RoundTableState) -> dict:
 
 async def participant_node(state: RoundTableState) -> dict:
     """A participant contributes to the discussion."""
-    llm = create_chat_model()
+    llm = smart_llm()
     speaker = state["current_speaker"]
     system = PARTICIPANT_SYSTEM.format(name=speaker, topic=state["topic"])
     messages = [SystemMessage(content=system), *state["messages"]]
@@ -42,7 +42,7 @@ async def participant_node(state: RoundTableState) -> dict:
 
 async def summary_node(state: RoundTableState) -> dict:
     """Produce a final summary of the discussion."""
-    llm = create_chat_model()
+    llm = smart_llm()
     messages = [SystemMessage(content=SUMMARY_SYSTEM), *state["messages"]]
     response = await llm.ainvoke(messages)
     return {
