@@ -3,21 +3,25 @@
 import { ArrowRight, Loader2 } from "lucide-react";
 import { forwardRef } from "react";
 
+import {
+  buttonClassName,
+  type ButtonVariant,
+} from "@/components/ui/button-classes";
 import { cn } from "@/lib/utils/cn";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Show a right-side arrow icon when idle. */
+  variant?: ButtonVariant;
+  /** Show a right-side arrow icon when idle (primary only by default). */
   showArrow?: boolean;
   /** Render a spinner and disable interaction. */
   pending?: boolean;
-  /** Full-width variant (default true on the login submit). */
+  /** Full-width. Defaults to true for primary, false otherwise. */
   block?: boolean;
 }
 
 /**
- * Primary action button. Matches Onyx's filled/arrow treatment:
- *   [  Sign In           →  ]
- * When `pending`, the arrow swaps to a spinner and the button is disabled.
+ * Primary action button. Variants: `primary` (accent + arrow), `secondary`
+ * (outline, e.g. Cancel), `danger` (error fill, destructive confirms).
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(
@@ -26,35 +30,30 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       className,
       disabled,
       pending,
-      showArrow = true,
-      block = true,
+      variant = "primary",
+      showArrow,
+      block,
       type = "button",
       ...props
     },
     ref,
   ) {
     const isDisabled = disabled || pending;
+    const arrow = showArrow ?? variant === "primary";
+    const fullWidth = block ?? variant === "primary";
     return (
       <button
         ref={ref}
         type={type}
         disabled={isDisabled}
         aria-busy={pending || undefined}
-        className={cn(
-          "group inline-flex items-center justify-center gap-2 rounded-(--radius-control)",
-          "bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground",
-          "transition hover:bg-accent-hover",
-          "focus:outline-none focus:ring-2 focus:ring-accent/40 focus:ring-offset-2 focus:ring-offset-background-tint",
-          "disabled:cursor-not-allowed disabled:opacity-60",
-          block && "w-full",
-          className,
-        )}
+        className={cn(buttonClassName(variant), fullWidth && "w-full", className)}
         {...props}
       >
-        <span>{children}</span>
+        {children}
         {pending ? (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-        ) : showArrow ? (
+        ) : arrow ? (
           <ArrowRight
             className="h-4 w-4 transition group-hover:translate-x-0.5"
             aria-hidden

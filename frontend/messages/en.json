@@ -27,5 +27,51 @@
   "common": {
     "passwordShow": "Show password",
     "passwordHide": "Hide password"
+  },
+  "admin": {
+    "nav": {
+      "brand": "Round Table",
+      "llm": "LLM Credentials",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu"
+    },
+    "llm": {
+      "title": "Language Model Credentials",
+      "description": "Manage the API keys Round Table uses to reach each LLM provider on your behalf.",
+      "existing": "Your credentials",
+      "empty": "No credentials yet. Pick a provider below to add one.",
+      "availableProviders": "Available providers",
+      "addProvider": "Add",
+      "newConfig": "New credential",
+      "deleteLabel": "Delete",
+      "backToConfigs": "Back to credentials",
+      "createTitle": "New language model credential",
+      "createDescription": "Pick a provider, name this credential, and paste your API key.",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Personal OpenAI",
+      "descriptionLabel": "Description (optional)",
+      "descriptionPlaceholder": "Notes about how this credential is used",
+      "providerLabel": "Provider",
+      "apiKeyLabel": "API key",
+      "apiKeyDocsLink": "Get a {provider} API key",
+      "save": "Save credential",
+      "cancel": "Cancel",
+      "validation": {
+        "nameRequired": "Name is required",
+        "providerRequired": "Pick a provider",
+        "apiKeyRequired": "API key is required"
+      },
+      "errors": {
+        "nameTaken": "A credential with this name already exists",
+        "inUse": "This credential is in use by an assistant and cannot be deleted",
+        "generic": "Something went wrong. Please try again."
+      },
+      "delete": {
+        "confirmTitle": "Delete credential",
+        "confirmBody": "Delete \"{name}\"? This cannot be undone.",
+        "confirmSubmit": "Delete",
+        "cancel": "Cancel"
+      }
+    }
   }
 }

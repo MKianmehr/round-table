@@ -9,7 +9,7 @@ from src.core.database import Base
 
 if TYPE_CHECKING:
     from src.chat.models import ChatMessage
-    from src.llm.models import LLMConfig
+    from src.llm.models import LLMCredential
     from src.users.models import User
 
 
@@ -34,13 +34,13 @@ class Assistant(Base):
     is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
-    llm_config_id: Mapped[uuid.UUID] = mapped_column(
+    llm_credential_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("llm_configs.id", ondelete="RESTRICT"),
+        ForeignKey("llm_credentials.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
-    llm_config: Mapped["LLMConfig"] = relationship(back_populates="assistants")
+    llm_credential: Mapped["LLMCredential"] = relationship(back_populates="assistants")
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

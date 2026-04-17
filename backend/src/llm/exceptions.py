@@ -23,16 +23,16 @@ class LLMTokenLimitExceededError(LLMError):
         super().__init__(detail=detail)
 
 
-class LLMConfigNotFoundError(NotFoundError):
+class LLMCredentialNotFoundError(NotFoundError):
     def __init__(self):
-        super().__init__(detail="LLM configuration not found")
+        super().__init__(detail="LLM credential not found")
 
 
-class LLMConfigAlreadyExistsError(ConflictError):
+class LLMCredentialAlreadyExistsError(ConflictError):
     def __init__(self):
-        super().__init__(detail="LLM configuration with this name already exists")
+        super().__init__(detail="LLM credential with this name already exists")
 
 
-class LLMConfigInUseError(ConflictError):
+class LLMCredentialInUseError(ConflictError):
     def __init__(self):
-        super().__init__(detail="LLM configuration is in use by one or more assistants")
+        super().__init__(detail="LLM credential is in use by one or more assistants")

@@ -11,6 +11,6 @@ class AssistantAlreadyExistsError(ConflictError):
         super().__init__(detail="Assistant with this name already exists")
 
 
-class InvalidAssistantLLMConfigError(NotFoundError):
+class InvalidAssistantLLMCredentialError(NotFoundError):
     def __init__(self):
-        super().__init__(detail="LLM configuration not found")
+        super().__init__(detail="LLM credential not found")

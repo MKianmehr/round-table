@@ -6,18 +6,16 @@ import {
   getRefreshToken,
   setAuthCookies,
 } from "@/lib/auth/cookies";
+import { refreshTokens } from "@/lib/auth/refresh";
 import { API_BASE_URL, API_V1 } from "@/lib/config";
-import type { TokenResponse } from "@/types/auth";
 
 /**
- * Server-side HTTP client for the FastAPI backend.
+ * Server-only fetch wrapper: attaches the bearer, refreshes on 401 with
+ * one retry, disables Next.js fetch caching (auth responses are per-user).
  *
- * Responsibilities:
- * - Prepend `API_BASE_URL` + `/api/v1` to every path.
- * - Attach `Authorization: Bearer <access_token>` from the request cookie jar.
- * - On 401, coalesce concurrent refreshes into a single in-flight request,
- *   then retry the original call once. On refresh failure, clear cookies.
- * - Disable Next.js fetch caching (auth responses are user-specific).
+ * 204 returns `undefined` (`apiFetch<void>` at the call site). Any other
+ * 2xx with an empty body throws — accidents shouldn't cascade into
+ * "cannot read property of null" deep in the UI.
  */
 
 export class ApiError extends Error {
@@ -39,10 +37,15 @@ export interface ApiFetchOptions extends Omit<RequestInit, "body"> {
   skipAuth?: boolean;
 }
 
-async function buildRequest(
+// Sentinel distinguishing "no body was sent" from a valid `null` JSON value.
+const EMPTY_BODY = Symbol("empty-body");
+type ParsedBody = unknown | typeof EMPTY_BODY;
+
+function buildRequest(
   path: string,
   options: ApiFetchOptions,
-): Promise<Request> {
+  accessToken?: string,
+): Request {
   const url = path.startsWith("http")
     ? path
     : `${API_BASE_URL}${API_V1}${path}`;
@@ -56,11 +59,8 @@ async function buildRequest(
     body = JSON.stringify(options.body);
   }
 
-  if (!options.skipAuth) {
-    const accessToken = await getAccessToken();
-    if (accessToken) {
-      headers.set("Authorization", `Bearer ${accessToken}`);
-    }
+  if (!options.skipAuth && accessToken) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
   return new Request(url, {
@@ -68,93 +68,63 @@ async function buildRequest(
     headers,
     body,
     cache: "no-store",
-    // Surface unexpected 3xx loudly — FastAPI auth doesn't redirect, so a
-    // redirect here is a misconfiguration we want to see, not silently swallow.
+    // FastAPI auth never redirects — any 3xx here is a misconfiguration.
     redirect: "error",
   });
 }
 
-async function parseBody(response: Response): Promise<unknown> {
+async function parseBody(response: Response): Promise<ParsedBody> {
+  const text = await response.text();
+  if (text.length === 0) return EMPTY_BODY;
   const contentType = response.headers.get("content-type") ?? "";
   if (contentType.includes("application/json")) {
-    // Let JSON errors surface — silently returning null would mask real issues.
-    return response.json();
+    return JSON.parse(text);
   }
-  const text = await response.text();
-  return text.length === 0 ? null : text;
+  return text;
 }
 
-/**
- * Coalesce concurrent refreshes into a single in-flight request. The backend
- * rotates the refresh token on every call (see
- * `backend/src/auth/repository.py`), so N parallel refreshes would revoke
- * each other and log the user out mid-session.
- */
-let inFlightRefresh: Promise<boolean> | null = null;
-
-async function performRefresh(): Promise<boolean> {
-  const refreshToken = await getRefreshToken();
-  if (!refreshToken) return false;
-
-  try {
-    const tokens = await apiFetch<TokenResponse>("/auth/refresh", {
-      method: "POST",
-      body: { refresh_token: refreshToken },
-      skipAuth: true,
-    });
-    await setAuthCookies(tokens);
-    return true;
-  } catch (err) {
-    // Expected auth failure (invalid / revoked / expired refresh token) →
-    // tell the caller "session is over" so they can clear cookies cleanly.
-    if (err instanceof ApiError) {
-      console.warn(
-        `[api] token refresh failed: status=${err.status}`,
-        err.detail,
-      );
-      return false;
-    }
-    // Unknown failure (network, TLS, runtime bug) — don't silently log the
-    // user out. Surface it so the caller can retry or show a real error.
-    console.error("[api] token refresh errored:", err);
-    throw err;
-  }
-}
-
-function refreshSession(): Promise<boolean> {
-  if (inFlightRefresh) return inFlightRefresh;
-  inFlightRefresh = performRefresh().finally(() => {
-    inFlightRefresh = null;
-  });
-  return inFlightRefresh;
+async function refreshAndPersist(
+  refreshToken: string,
+): Promise<string | null> {
+  const tokens = await refreshTokens(refreshToken);
+  if (!tokens) return null;
+  // No-op in a Server Component render; persists in Server Actions.
+  await setAuthCookies(tokens);
+  return tokens.access_token;
 }
 
 export async function apiFetch<T = unknown>(
   path: string,
   options: ApiFetchOptions = {},
 ): Promise<T> {
-  let response = await fetch(await buildRequest(path, options));
+  const accessToken = options.skipAuth ? undefined : await getAccessToken();
+  let response = await fetch(buildRequest(path, options, accessToken));
 
-  // Token expired? Refresh (coalesced) and retry once.
   if (response.status === 401 && !options.skipAuth) {
-    const refreshed = await refreshSession();
-    if (refreshed) {
-      response = await fetch(await buildRequest(path, options));
+    const refreshToken = await getRefreshToken();
+    const nextAccess = refreshToken
+      ? await refreshAndPersist(refreshToken)
+      : null;
+    if (nextAccess) {
+      response = await fetch(buildRequest(path, options, nextAccess));
     } else {
-      // Refresh failed — clear stale cookies so the next request redirects cleanly.
+      // Refresh failed — clear stale cookies so the proxy redirects next nav.
       await clearAuthCookies();
     }
   }
 
   if (!response.ok) {
     const detail = await parseBody(response).catch(() => null);
-    throw new ApiError(response.status, detail);
+    throw new ApiError(
+      response.status,
+      detail === EMPTY_BODY ? null : detail,
+    );
   }
 
+  if (response.status === 204) return undefined as T;
+
   const parsed = await parseBody(response);
-  if (parsed === null) {
-    // All current callers (login/refresh/me) expect a body — an empty 2xx is
-    // a contract violation, not success. Surface it rather than cast `null as T`.
+  if (parsed === EMPTY_BODY) {
     throw new ApiError(
       response.status,
       null,

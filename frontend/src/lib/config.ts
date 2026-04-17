@@ -25,16 +25,21 @@ export const ACCESS_COOKIE = "rt_access";
 export const REFRESH_COOKIE = "rt_refresh";
 
 /**
- * Cookie lifetimes in seconds. Should match the backend's JWT settings
- * (see `AUTH_ACCESS_TOKEN_EXPIRE_MINUTES` and `AUTH_REFRESH_TOKEN_EXPIRE_DAYS`
- * in `.env`). A small buffer below the server TTL prevents us from sending
- * a still-present-but-expired cookie.
+ * Cookie lifetimes in seconds. Should mirror the backend's JWT TTLs
+ * (`AUTH_ACCESS_TOKEN_EXPIRE_MINUTES` / `AUTH_REFRESH_TOKEN_EXPIRE_DAYS`)
+ * with a small negative skew on access: the browser should drop the
+ * cookie a bit before the backend rejects the token, so the proxy's
+ * "access missing + refresh present → refresh here" path fires cleanly
+ * instead of apiFetch seeing a 401 with a present-but-expired cookie.
  */
-export const ACCESS_COOKIE_MAX_AGE = 30 * 60; // 30 minutes
+export const ACCESS_COOKIE_MAX_AGE = 30 * 60 - 60; // 29 minutes (backend TTL is 30)
 export const REFRESH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60; // 7 days
 
 /** Route paths. */
 export const ROUTES = {
   login: "/auth/login",
   home: "/",
+  admin: "/admin",
+  adminLlmCredentials: "/admin/configuration/llm",
+  createLlmCredential: "/app/llm-credentials/create",
 } as const;

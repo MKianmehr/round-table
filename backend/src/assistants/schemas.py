@@ -18,7 +18,7 @@ class AssistantCreate(BaseModel):
     starter_messages: list[StarterMessage] = Field(default_factory=list)
     is_public: bool = False
     is_active: bool = True
-    llm_config_id: uuid.UUID
+    llm_credential_id: uuid.UUID
 
 
 class AssistantUpdate(BaseModel):
@@ -30,7 +30,7 @@ class AssistantUpdate(BaseModel):
     starter_messages: list[StarterMessage] | None = None
     is_public: bool | None = None
     is_active: bool | None = None
-    llm_config_id: uuid.UUID | None = None
+    llm_credential_id: uuid.UUID | None = None
 
 
 class AssistantRead(BaseModel):
@@ -43,7 +43,7 @@ class AssistantRead(BaseModel):
     starter_messages: list[StarterMessage]
     is_public: bool
     is_active: bool
-    llm_config_id: uuid.UUID
+    llm_credential_id: uuid.UUID
     user_id: uuid.UUID
     created_at: datetime
     updated_at: datetime

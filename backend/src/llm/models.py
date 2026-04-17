@@ -2,8 +2,8 @@ import uuid
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import JSON, ForeignKey, String, UniqueConstraint
 from sqlalchemy import Enum as SQLAlchemyEnum
+from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -22,10 +22,10 @@ class LLMProvider(StrEnum):
     ANTHROPIC = "anthropic"
 
 
-class LLMConfig(Base):
-    __tablename__ = "llm_configs"
+class LLMCredential(Base):
+    __tablename__ = "llm_credentials"
     __table_args__ = (
-        UniqueConstraint("user_id", "name", name="uq_llm_configs_user_name"),
+        UniqueConstraint("user_id", "name", name="uq_llm_credentials_user_name"),
     )
 
     name: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
@@ -34,10 +34,7 @@ class LLMConfig(Base):
     provider: Mapped[LLMProvider] = mapped_column(
         SQLAlchemyEnum(LLMProvider, native_enum=False, length=32), nullable=False
     )
-    model_name: Mapped[str] = mapped_column(String(100), nullable=False)
     api_key: Mapped[str] = mapped_column(EncryptedString, nullable=False)
-    base_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    model_kwargs: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -46,9 +43,9 @@ class LLMConfig(Base):
         index=True,
     )
 
-    user: Mapped["User"] = relationship(back_populates="llm_configs")
+    user: Mapped["User"] = relationship(back_populates="llm_credentials")
 
     assistants: Mapped[list["Assistant"]] = relationship(
-        back_populates="llm_config",
+        back_populates="llm_credential",
         passive_deletes=True,
     )

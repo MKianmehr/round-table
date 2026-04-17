@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
+import { ErrorAlert } from "@/components/ui/error-alert";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -34,14 +35,7 @@ export function LoginForm({ next }: LoginFormProps) {
     <form action={formAction} className="flex flex-col gap-4" noValidate>
       {next ? <input type="hidden" name="next" value={next} /> : null}
 
-      {state.error ? (
-        <div
-          role="alert"
-          className="rounded-(--radius-control) border border-error/30 bg-error-bg px-3 py-2 text-sm text-error"
-        >
-          {state.error}
-        </div>
-      ) : null}
+      {state.error ? <ErrorAlert>{state.error}</ErrorAlert> : null}
 
       <FormField
         label={t("emailLabel")}

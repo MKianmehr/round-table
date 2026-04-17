@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from src.assistants.models import Assistant
     from src.auth.models import RefreshToken
     from src.chat.models import ChatMessage, ChatThread
-    from src.llm.models import LLMConfig
+    from src.llm.models import LLMCredential
 
 
 class User(Base):
@@ -43,7 +43,7 @@ class User(Base):
         passive_deletes=True,
     )
 
-    llm_configs: Mapped[list["LLMConfig"]] = relationship(
+    llm_credentials: Mapped[list["LLMCredential"]] = relationship(
         back_populates="user",
         passive_deletes=True,
     )

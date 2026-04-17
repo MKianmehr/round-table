@@ -1,35 +1,68 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/config";
+import {
+  ACCESS_COOKIE,
+  ACCESS_COOKIE_MAX_AGE,
+  REFRESH_COOKIE,
+  REFRESH_COOKIE_MAX_AGE,
+} from "@/lib/config";
+import { BASE_COOKIE_OPTIONS, mergeCookieHeader } from "@/lib/auth/cookies";
+import { refreshTokens } from "@/lib/auth/refresh";
 
 /**
- * Auth-gate proxy (the Next.js 16 replacement for middleware.ts).
+ * Auth-gate proxy. The one place in the app that can both set response
+ * cookies AND rewrite forwarded request headers, so refreshing here lets
+ * downstream Server Components read the fresh bearer on the same request.
  *
- * Strategy:
- * - Let unauthenticated users reach `/auth/*` pages.
- * - If a request has neither an access nor a refresh cookie, redirect to
- *   `/auth/login?next=<original path>` so the user lands back here.
- * - If only the refresh cookie is present, pass through — the underlying
- *   Server Component's `apiFetch` will handle the access-token refresh.
+ * Login redirect uses 303 so an expired-session POST (e.g. a Server Action
+ * with stale cookies) is rewritten to GET /auth/login by the browser.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  const isPublicRoute = pathname.startsWith("/auth");
-  if (isPublicRoute) return NextResponse.next();
+  if (pathname.startsWith("/auth")) return NextResponse.next();
 
-  const hasAccess = request.cookies.has(ACCESS_COOKIE);
-  const hasRefresh = request.cookies.has(REFRESH_COOKIE);
-  if (hasAccess || hasRefresh) return NextResponse.next();
+  const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
+  if (accessToken) return NextResponse.next();
+
+  const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+  if (refreshToken) {
+    const tokens = await refreshTokens(refreshToken);
+    if (tokens) {
+      const forwardedHeaders = new Headers(request.headers);
+      forwardedHeaders.set(
+        "cookie",
+        mergeCookieHeader(request.cookies, {
+          [ACCESS_COOKIE]: tokens.access_token,
+          [REFRESH_COOKIE]: tokens.refresh_token,
+        }),
+      );
+
+      const response = NextResponse.next({
+        request: { headers: forwardedHeaders },
+      });
+      response.cookies.set(ACCESS_COOKIE, tokens.access_token, {
+        ...BASE_COOKIE_OPTIONS,
+        maxAge: ACCESS_COOKIE_MAX_AGE,
+      });
+      response.cookies.set(REFRESH_COOKIE, tokens.refresh_token, {
+        ...BASE_COOKIE_OPTIONS,
+        maxAge: REFRESH_COOKIE_MAX_AGE,
+      });
+      return response;
+    }
+  }
 
   const loginUrl = request.nextUrl.clone();
   loginUrl.pathname = "/auth/login";
   loginUrl.search = `?next=${encodeURIComponent(pathname + search)}`;
-  return NextResponse.redirect(loginUrl);
+  const redirect = NextResponse.redirect(loginUrl, 303);
+  redirect.cookies.delete(ACCESS_COOKIE);
+  redirect.cookies.delete(REFRESH_COOKIE);
+  return redirect;
 }
 
 export const config = {
-  // Exclude Next's internal assets so the proxy only runs on real pages.
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.svg$|.*\\.png$).*)"],
 };
