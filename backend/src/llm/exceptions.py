@@ -1,4 +1,4 @@
-from src.core.exceptions import AppError
+from src.core.exceptions import AppError, ConflictError, NotFoundError
 
 
 class LLMError(AppError):
@@ -21,3 +21,18 @@ class LLMRateLimitedError(LLMError):
 class LLMTokenLimitExceededError(LLMError):
     def __init__(self, detail: str = "Input exceeds the model's token limit"):
         super().__init__(detail=detail)
+
+
+class LLMConfigNotFoundError(NotFoundError):
+    def __init__(self):
+        super().__init__(detail="LLM configuration not found")
+
+
+class LLMConfigAlreadyExistsError(ConflictError):
+    def __init__(self):
+        super().__init__(detail="LLM configuration with this name already exists")
+
+
+class LLMConfigInUseError(ConflictError):
+    def __init__(self):
+        super().__init__(detail="LLM configuration is in use by one or more assistants")
