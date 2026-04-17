@@ -4,8 +4,8 @@ from typing import Any
 
 from langgraph.graph import END, StateGraph
 
-from src.agents.round_table.nodes import moderator_node, participant_node, summary_node
-from src.agents.round_table.state import RoundTableState
+from src.graphs.round_table.nodes import moderator_node, participant_node, summary_node
+from src.graphs.round_table.state import RoundTableState
 
 MAX_ROUNDS = 3
 

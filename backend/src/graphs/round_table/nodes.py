@@ -8,12 +8,12 @@ Session strategy (SurfSense pattern):
 
 from langchain_core.messages import AIMessage, SystemMessage
 
-from src.agents.round_table.prompts import (
+from src.graphs.round_table.prompts import (
     MODERATOR_SYSTEM,
     PARTICIPANT_SYSTEM,
     SUMMARY_SYSTEM,
 )
-from src.agents.round_table.state import RoundTableState
+from src.graphs.round_table.state import RoundTableState
 from src.llm.factory import smart_llm
 
 

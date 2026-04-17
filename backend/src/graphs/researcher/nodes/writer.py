@@ -4,8 +4,8 @@ from typing import cast
 from langchain_core.messages import AIMessage
 from langchain_core.prompts import ChatPromptTemplate
 
-from src.agents.researcher.prompts import REPORT_SYSTEM_PROMPT, REPORT_USER_PROMPT
-from src.agents.researcher.state import ResearchState
+from src.graphs.researcher.prompts import REPORT_SYSTEM_PROMPT, REPORT_USER_PROMPT
+from src.graphs.researcher.state import ResearchState
 from src.llm.config import get_settings
 from src.llm.factory import smart_llm
 from src.llm.retry import with_retry

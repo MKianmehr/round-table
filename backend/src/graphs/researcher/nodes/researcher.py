@@ -12,8 +12,8 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Send
 
-from src.agents.researcher.prompts import subquery_prompt
-from src.agents.researcher.state import ResearchState, SubqueryList, SubqueryState
+from src.graphs.researcher.prompts import subquery_prompt
+from src.graphs.researcher.state import ResearchState, SubqueryList, SubqueryState
 from src.llm.config import get_settings
 from src.llm.factory import strategic_llm
 from src.llm.retry import with_retry

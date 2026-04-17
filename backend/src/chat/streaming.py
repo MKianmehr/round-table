@@ -23,11 +23,11 @@ from dataclasses import dataclass
 
 from langchain_core.messages import HumanMessage
 
-from src.agents.round_table.graph import compile_graph
 from src.chat.checkpointer import get_checkpointer
 from src.chat.repository import ChatMessageRepository
 from src.chat.schemas import MessageRole
 from src.core.database import shielded_session
+from src.graphs.round_table.graph import compile_graph
 
 logger = logging.getLogger(__name__)
 

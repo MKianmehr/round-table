@@ -3,12 +3,12 @@ from typing import cast
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from src.agents.researcher.prompts import (
+from src.graphs.researcher.prompts import (
     DEFAULT_PERSONA_NAME,
     DEFAULT_PERSONA_ROLE,
     PERSONA_INSTRUCTIONS,
 )
-from src.agents.researcher.state import ResearchState
+from src.graphs.researcher.state import ResearchState
 from src.llm.factory import strategic_llm
 from src.llm.retry import with_retry
 

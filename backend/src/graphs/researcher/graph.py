@@ -7,10 +7,10 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from src.agents.researcher.nodes.pick_persona import pick_persona
-from src.agents.researcher.nodes.researcher import build_research_subgraph
-from src.agents.researcher.nodes.writer import write_report
-from src.agents.researcher.state import ResearchState
+from src.graphs.researcher.nodes.pick_persona import pick_persona
+from src.graphs.researcher.nodes.researcher import build_research_subgraph
+from src.graphs.researcher.nodes.writer import write_report
+from src.graphs.researcher.state import ResearchState
 from src.llm.config import get_settings
 
 
