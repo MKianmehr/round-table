@@ -1,4 +1,4 @@
-import { Cpu, type LucideIcon } from "lucide-react";
+import { Bot, Cpu, type LucideIcon } from "lucide-react";
 
 /**
  * Onyx-inspired route table: a single source of truth for every
@@ -18,6 +18,12 @@ export interface AdminRoute {
 }
 
 export const ADMIN_ROUTES = {
+  AGENTS: {
+    path: "/admin/agents",
+    icon: Bot,
+    titleKey: "admin.agents.title",
+    sidebarKey: "admin.nav.agents",
+  },
   LLM_MODELS: {
     path: "/admin/configuration/llm",
     icon: Cpu,
@@ -26,7 +32,10 @@ export const ADMIN_ROUTES = {
   },
 } as const satisfies Record<string, AdminRoute>;
 
-export const ADMIN_NAV: readonly AdminRoute[] = [ADMIN_ROUTES.LLM_MODELS];
+export const ADMIN_NAV: readonly AdminRoute[] = [
+  ADMIN_ROUTES.AGENTS,
+  ADMIN_ROUTES.LLM_MODELS,
+];
 
 /** Fallback landing page for `/admin`. */
 export const ADMIN_DEFAULT_PATH = ADMIN_ROUTES.LLM_MODELS.path;

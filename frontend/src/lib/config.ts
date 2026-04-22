@@ -42,4 +42,7 @@ export const ROUTES = {
   admin: "/admin",
   adminLlmCredentials: "/admin/configuration/llm",
   createLlmCredential: "/app/llm-credentials/create",
+  adminAgents: "/admin/agents",
+  createAgent: "/app/agents/create",
+  editAgent: (id: string) => `/app/agents/${id}/edit`,
 } as const;

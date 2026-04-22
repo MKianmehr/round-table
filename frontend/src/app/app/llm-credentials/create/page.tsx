@@ -1,8 +1,7 @@
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { BackLink } from "@/components/ui/back-link";
 import { listLlmProviders } from "@/lib/api/llm-credentials";
 import { ROUTES } from "@/lib/config";
 
@@ -35,13 +34,7 @@ export default async function CreateLlmCredentialPage({
   return (
     <main className="min-h-screen bg-background px-4 py-6 md:px-6 md:py-10">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-        <Link
-          href={ROUTES.adminLlmCredentials}
-          className="inline-flex w-fit items-center gap-1.5 text-sm text-text-03 transition hover:text-text-05"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
-          {t("backToConfigs")}
-        </Link>
+        <BackLink href={ROUTES.adminLlmCredentials} label={t("backToConfigs")} />
 
         <header className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold text-text-05">
