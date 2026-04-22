@@ -38,6 +38,7 @@ export const REFRESH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60; // 7 days
 /** Route paths. */
 export const ROUTES = {
   login: "/auth/login",
+  logout: "/auth/logout",
   home: "/",
   admin: "/admin",
   adminLlmCredentials: "/admin/configuration/llm",

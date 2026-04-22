@@ -1,13 +1,14 @@
 import "server-only";
 
+import { redirect } from "next/navigation";
+
 import {
-  clearAuthCookies,
   getAccessToken,
   getRefreshToken,
   setAuthCookies,
 } from "@/lib/auth/cookies";
 import { refreshTokens } from "@/lib/auth/refresh";
-import { API_BASE_URL, API_V1 } from "@/lib/config";
+import { API_BASE_URL, API_V1, ROUTES } from "@/lib/config";
 
 /**
  * Server-only fetch wrapper: attaches the bearer, refreshes on 401 with
@@ -107,9 +108,15 @@ export async function apiFetch<T = unknown>(
       : null;
     if (nextAccess) {
       response = await fetch(buildRequest(path, options, nextAccess));
-    } else {
-      // Refresh failed — clear stale cookies so the proxy redirects next nav.
-      await clearAuthCookies();
+    }
+    // Any remaining 401 means we can't recover: refresh missing, refresh
+    // rejected, or the retry still 401'd (stale claims, revoked user, etc.).
+    // Bounce via /auth/logout — a Route Handler is the only server context
+    // that can both mutate cookies AND redirect, so going directly to
+    // /auth/login would leave the stale cookies in the browser and the
+    // login page's `hasSession()` check would bounce the user right back.
+    if (response.status === 401) {
+      redirect(ROUTES.logout);
     }
   }
 
