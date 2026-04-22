@@ -15,12 +15,14 @@ def _sample_llm_credential(**overrides) -> dict:
     return base
 
 
-def _sample_assistant(llm_credential_id: str, **overrides) -> dict:
+def _sample_agent(llm_credential_id: str, **overrides) -> dict:
     base = {
         "name": "Research Helper",
-        "description": "An assistant for research tasks",
+        "description": "An agent for research tasks",
         "icon": "robot",
         "system_prompt": "You are a helpful research assistant.",
+        "model_name": "gpt-4o-mini",
+        "model_settings": {"temperature": 0.7},
         "tools": ["web_search", "calculator"],
         "starter_messages": [
             {"name": "Summarize paper", "message": "Summarize this paper for me"},
@@ -50,23 +52,25 @@ async def _create_llm_credential(
 
 
 @pytest.mark.asyncio
-async def test_create_assistant_success(
+async def test_create_agent_success(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token = await register_and_login("create.asst@example.com")
+    token = await register_and_login("create.agent@example.com")
     cred_id = await _create_llm_credential(client, token, auth_headers)
 
     resp = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token),
-        json=_sample_assistant(cred_id),
+        json=_sample_agent(cred_id),
     )
     assert resp.status_code == 201, resp.text
     body = resp.json()
     assert body["name"] == "Research Helper"
-    assert body["description"] == "An assistant for research tasks"
+    assert body["description"] == "An agent for research tasks"
     assert body["icon"] == "robot"
     assert body["system_prompt"] == "You are a helpful research assistant."
+    assert body["model_name"] == "gpt-4o-mini"
+    assert body["model_settings"] == {"temperature": 0.7}
     assert body["tools"] == ["web_search", "calculator"]
     assert len(body["starter_messages"]) == 2
     assert body["starter_messages"][0]["name"] == "Summarize paper"
@@ -80,108 +84,131 @@ async def test_create_assistant_success(
 
 
 @pytest.mark.asyncio
-async def test_create_assistant_duplicate_name_same_user(
+async def test_create_agent_duplicate_name_same_user(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token = await register_and_login("dup.asst@example.com")
+    token = await register_and_login("dup.agent@example.com")
     cred_id = await _create_llm_credential(client, token, auth_headers)
 
     first = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token),
-        json=_sample_assistant(cred_id),
+        json=_sample_agent(cred_id),
     )
     assert first.status_code == 201
     second = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token),
-        json=_sample_assistant(cred_id),
+        json=_sample_agent(cred_id),
     )
     assert second.status_code == 409
 
 
 @pytest.mark.asyncio
-async def test_create_assistant_same_name_different_users(
+async def test_create_agent_same_name_different_users(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token_a = await register_and_login("ca_a.asst@example.com")
-    token_b = await register_and_login("ca_b.asst@example.com")
+    token_a = await register_and_login("ca_a.agent@example.com")
+    token_b = await register_and_login("ca_b.agent@example.com")
     cred_a = await _create_llm_credential(client, token_a, auth_headers)
     cred_b = await _create_llm_credential(client, token_b, auth_headers)
 
     resp_a = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token_a),
-        json=_sample_assistant(cred_a),
+        json=_sample_agent(cred_a),
     )
     resp_b = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token_b),
-        json=_sample_assistant(cred_b),
+        json=_sample_agent(cred_b),
     )
     assert resp_a.status_code == 201
     assert resp_b.status_code == 201
 
 
 @pytest.mark.asyncio
-async def test_create_assistant_invalid_llm_credential_id(
+async def test_create_agent_invalid_llm_credential_id(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token = await register_and_login("badllm.asst@example.com")
+    token = await register_and_login("badllm.agent@example.com")
     random_id = str(uuid.uuid4())
     resp = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token),
-        json=_sample_assistant(random_id),
+        json=_sample_agent(random_id),
     )
     assert resp.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_create_assistant_other_users_llm_credential_id(
+async def test_create_agent_other_users_llm_credential_id(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token_owner = await register_and_login("llm_owner.asst@example.com")
-    token_attacker = await register_and_login("attacker.asst@example.com")
+    token_owner = await register_and_login("llm_owner.agent@example.com")
+    token_attacker = await register_and_login("attacker.agent@example.com")
     cred_id = await _create_llm_credential(client, token_owner, auth_headers)
 
     resp = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token_attacker),
-        json=_sample_assistant(cred_id),
+        json=_sample_agent(cred_id),
     )
     assert resp.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_create_assistant_missing_required_field(
+async def test_create_agent_missing_required_field(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token = await register_and_login("missing.asst@example.com")
+    token = await register_and_login("missing.agent@example.com")
     cred_id = await _create_llm_credential(client, token, auth_headers)
 
-    body = _sample_assistant(cred_id)
+    body = _sample_agent(cred_id)
     del body["system_prompt"]
-    resp = await client.post(
-        "/api/v1/assistants/", headers=auth_headers(token), json=body
-    )
+    resp = await client.post("/api/v1/agents/", headers=auth_headers(token), json=body)
     assert resp.status_code == 422
 
 
 @pytest.mark.asyncio
-async def test_create_assistant_invalid_starter_message(
+async def test_create_agent_missing_model_name(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token = await register_and_login("badstarter.asst@example.com")
+    token = await register_and_login("nomodel.agent@example.com")
     cred_id = await _create_llm_credential(client, token, auth_headers)
 
-    body = _sample_assistant(
+    body = _sample_agent(cred_id)
+    del body["model_name"]
+    resp = await client.post("/api/v1/agents/", headers=auth_headers(token), json=body)
+    assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_create_agent_defaults_model_settings_to_empty(
+    client: AsyncClient, register_and_login, auth_headers
+):
+    token = await register_and_login("defset.agent@example.com")
+    cred_id = await _create_llm_credential(client, token, auth_headers)
+
+    body = _sample_agent(cred_id)
+    del body["model_settings"]
+    resp = await client.post("/api/v1/agents/", headers=auth_headers(token), json=body)
+    assert resp.status_code == 201
+    assert resp.json()["model_settings"] == {}
+
+
+@pytest.mark.asyncio
+async def test_create_agent_invalid_starter_message(
+    client: AsyncClient, register_and_login, auth_headers
+):
+    token = await register_and_login("badstarter.agent@example.com")
+    cred_id = await _create_llm_credential(client, token, auth_headers)
+
+    body = _sample_agent(
         cred_id,
         starter_messages=[{"name": "only name, no message"}],
     )
-    resp = await client.post(
-        "/api/v1/assistants/", headers=auth_headers(token), json=body
-    )
+    resp = await client.post("/api/v1/agents/", headers=auth_headers(token), json=body)
     assert resp.status_code == 422
 
 
@@ -189,28 +216,28 @@ async def test_create_assistant_invalid_starter_message(
 
 
 @pytest.mark.asyncio
-async def test_list_assistants_isolated_per_user(
+async def test_list_agents_isolated_per_user(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token_a = await register_and_login("list_a.asst@example.com")
-    token_b = await register_and_login("list_b.asst@example.com")
+    token_a = await register_and_login("list_a.agent@example.com")
+    token_b = await register_and_login("list_b.agent@example.com")
     cred_a = await _create_llm_credential(client, token_a, auth_headers)
     cred_b = await _create_llm_credential(client, token_b, auth_headers)
 
     for name in ("alpha", "beta"):
         await client.post(
-            "/api/v1/assistants/",
+            "/api/v1/agents/",
             headers=auth_headers(token_a),
-            json=_sample_assistant(cred_a, name=name),
+            json=_sample_agent(cred_a, name=name),
         )
     await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token_b),
-        json=_sample_assistant(cred_b, name="gamma"),
+        json=_sample_agent(cred_b, name="gamma"),
     )
 
-    resp_a = await client.get("/api/v1/assistants/", headers=auth_headers(token_a))
-    resp_b = await client.get("/api/v1/assistants/", headers=auth_headers(token_b))
+    resp_a = await client.get("/api/v1/agents/", headers=auth_headers(token_a))
+    resp_b = await client.get("/api/v1/agents/", headers=auth_headers(token_b))
     assert resp_a.status_code == 200
     assert resp_b.status_code == 200
     names_a = {a["name"] for a in resp_a.json()}
@@ -220,19 +247,19 @@ async def test_list_assistants_isolated_per_user(
 
 
 @pytest.mark.asyncio
-async def test_list_assistants_pagination(
+async def test_list_agents_pagination(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token = await register_and_login("page.asst@example.com")
+    token = await register_and_login("page.agent@example.com")
     cred_id = await _create_llm_credential(client, token, auth_headers)
     for name in ("one", "two", "three"):
         await client.post(
-            "/api/v1/assistants/",
+            "/api/v1/agents/",
             headers=auth_headers(token),
-            json=_sample_assistant(cred_id, name=name),
+            json=_sample_agent(cred_id, name=name),
         )
 
-    resp = await client.get("/api/v1/assistants/?limit=1", headers=auth_headers(token))
+    resp = await client.get("/api/v1/agents/?limit=1", headers=auth_headers(token))
     assert resp.status_code == 200
     assert len(resp.json()) == 1
 
@@ -241,50 +268,48 @@ async def test_list_assistants_pagination(
 
 
 @pytest.mark.asyncio
-async def test_get_assistant_own(client: AsyncClient, register_and_login, auth_headers):
-    token = await register_and_login("getown.asst@example.com")
+async def test_get_agent_own(client: AsyncClient, register_and_login, auth_headers):
+    token = await register_and_login("getown.agent@example.com")
     cred_id = await _create_llm_credential(client, token, auth_headers)
     created = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token),
-        json=_sample_assistant(cred_id),
+        json=_sample_agent(cred_id),
     )
-    assistant_id = created.json()["id"]
+    agent_id = created.json()["id"]
 
-    resp = await client.get(
-        f"/api/v1/assistants/{assistant_id}", headers=auth_headers(token)
-    )
+    resp = await client.get(f"/api/v1/agents/{agent_id}", headers=auth_headers(token))
     assert resp.status_code == 200
-    assert resp.json()["id"] == assistant_id
+    assert resp.json()["id"] == agent_id
 
 
 @pytest.mark.asyncio
-async def test_get_assistant_not_owned_returns_404(
+async def test_get_agent_not_owned_returns_404(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token_owner = await register_and_login("getowner.asst@example.com")
-    token_other = await register_and_login("getother.asst@example.com")
+    token_owner = await register_and_login("getowner.agent@example.com")
+    token_other = await register_and_login("getother.agent@example.com")
     cred_id = await _create_llm_credential(client, token_owner, auth_headers)
     created = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token_owner),
-        json=_sample_assistant(cred_id),
+        json=_sample_agent(cred_id),
     )
-    assistant_id = created.json()["id"]
+    agent_id = created.json()["id"]
 
     resp = await client.get(
-        f"/api/v1/assistants/{assistant_id}", headers=auth_headers(token_other)
+        f"/api/v1/agents/{agent_id}", headers=auth_headers(token_other)
     )
     assert resp.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_get_assistant_nonexistent(
+async def test_get_agent_nonexistent(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token = await register_and_login("nope.asst@example.com")
+    token = await register_and_login("nope.agent@example.com")
     resp = await client.get(
-        f"/api/v1/assistants/{uuid.uuid4()}", headers=auth_headers(token)
+        f"/api/v1/agents/{uuid.uuid4()}", headers=auth_headers(token)
     )
     assert resp.status_code == 404
 
@@ -293,20 +318,20 @@ async def test_get_assistant_nonexistent(
 
 
 @pytest.mark.asyncio
-async def test_update_assistant_partial(
+async def test_update_agent_partial(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token = await register_and_login("upd.asst@example.com")
+    token = await register_and_login("upd.agent@example.com")
     cred_id = await _create_llm_credential(client, token, auth_headers)
     created = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token),
-        json=_sample_assistant(cred_id),
+        json=_sample_agent(cred_id),
     )
-    assistant_id = created.json()["id"]
+    agent_id = created.json()["id"]
 
     resp = await client.patch(
-        f"/api/v1/assistants/{assistant_id}",
+        f"/api/v1/agents/{agent_id}",
         headers=auth_headers(token),
         json={"description": "Updated description", "is_public": True},
     )
@@ -320,25 +345,52 @@ async def test_update_assistant_partial(
 
 
 @pytest.mark.asyncio
-async def test_update_assistant_duplicate_name(
+async def test_update_agent_model_fields(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token = await register_and_login("upddup.asst@example.com")
+    token = await register_and_login("updmodel.agent@example.com")
+    cred_id = await _create_llm_credential(client, token, auth_headers)
+    created = await client.post(
+        "/api/v1/agents/",
+        headers=auth_headers(token),
+        json=_sample_agent(cred_id),
+    )
+    agent_id = created.json()["id"]
+
+    resp = await client.patch(
+        f"/api/v1/agents/{agent_id}",
+        headers=auth_headers(token),
+        json={
+            "model_name": "gpt-4o",
+            "model_settings": {"temperature": 0.2, "top_p": 0.9},
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["model_name"] == "gpt-4o"
+    assert body["model_settings"] == {"temperature": 0.2, "top_p": 0.9}
+
+
+@pytest.mark.asyncio
+async def test_update_agent_duplicate_name(
+    client: AsyncClient, register_and_login, auth_headers
+):
+    token = await register_and_login("upddup.agent@example.com")
     cred_id = await _create_llm_credential(client, token, auth_headers)
     await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token),
-        json=_sample_assistant(cred_id, name="first"),
+        json=_sample_agent(cred_id, name="first"),
     )
     second = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token),
-        json=_sample_assistant(cred_id, name="second"),
+        json=_sample_agent(cred_id, name="second"),
     )
     second_id = second.json()["id"]
 
     resp = await client.patch(
-        f"/api/v1/assistants/{second_id}",
+        f"/api/v1/agents/{second_id}",
         headers=auth_headers(token),
         json={"name": "first"},
     )
@@ -346,22 +398,22 @@ async def test_update_assistant_duplicate_name(
 
 
 @pytest.mark.asyncio
-async def test_update_assistant_llm_credential_to_not_owned(
+async def test_update_agent_llm_credential_to_not_owned(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token_owner = await register_and_login("updown.asst@example.com")
-    token_other = await register_and_login("updother.asst@example.com")
+    token_owner = await register_and_login("updown.agent@example.com")
+    token_other = await register_and_login("updother.agent@example.com")
     cred_owner = await _create_llm_credential(client, token_owner, auth_headers)
     cred_other = await _create_llm_credential(client, token_other, auth_headers)
     created = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token_owner),
-        json=_sample_assistant(cred_owner),
+        json=_sample_agent(cred_owner),
     )
-    assistant_id = created.json()["id"]
+    agent_id = created.json()["id"]
 
     resp = await client.patch(
-        f"/api/v1/assistants/{assistant_id}",
+        f"/api/v1/agents/{agent_id}",
         headers=auth_headers(token_owner),
         json={"llm_credential_id": cred_other},
     )
@@ -369,21 +421,21 @@ async def test_update_assistant_llm_credential_to_not_owned(
 
 
 @pytest.mark.asyncio
-async def test_update_assistant_not_owned_returns_404(
+async def test_update_agent_not_owned_returns_404(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token_owner = await register_and_login("updnoown.asst@example.com")
-    token_other = await register_and_login("updnoother.asst@example.com")
+    token_owner = await register_and_login("updnoown.agent@example.com")
+    token_other = await register_and_login("updnoother.agent@example.com")
     cred_id = await _create_llm_credential(client, token_owner, auth_headers)
     created = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token_owner),
-        json=_sample_assistant(cred_id),
+        json=_sample_agent(cred_id),
     )
-    assistant_id = created.json()["id"]
+    agent_id = created.json()["id"]
 
     resp = await client.patch(
-        f"/api/v1/assistants/{assistant_id}",
+        f"/api/v1/agents/{agent_id}",
         headers=auth_headers(token_other),
         json={"description": "hijack"},
     )
@@ -391,21 +443,21 @@ async def test_update_assistant_not_owned_returns_404(
 
 
 @pytest.mark.asyncio
-async def test_update_assistant_empty_body_noop(
+async def test_update_agent_empty_body_noop(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token = await register_and_login("updempty.asst@example.com")
+    token = await register_and_login("updempty.agent@example.com")
     cred_id = await _create_llm_credential(client, token, auth_headers)
     created = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token),
-        json=_sample_assistant(cred_id),
+        json=_sample_agent(cred_id),
     )
-    assistant_id = created.json()["id"]
+    agent_id = created.json()["id"]
     original = created.json()
 
     resp = await client.patch(
-        f"/api/v1/assistants/{assistant_id}",
+        f"/api/v1/agents/{agent_id}",
         headers=auth_headers(token),
         json={},
     )
@@ -418,43 +470,43 @@ async def test_update_assistant_empty_body_noop(
 
 
 @pytest.mark.asyncio
-async def test_delete_assistant(client: AsyncClient, register_and_login, auth_headers):
-    token = await register_and_login("del.asst@example.com")
+async def test_delete_agent(client: AsyncClient, register_and_login, auth_headers):
+    token = await register_and_login("del.agent@example.com")
     cred_id = await _create_llm_credential(client, token, auth_headers)
     created = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token),
-        json=_sample_assistant(cred_id),
+        json=_sample_agent(cred_id),
     )
-    assistant_id = created.json()["id"]
+    agent_id = created.json()["id"]
 
     resp = await client.delete(
-        f"/api/v1/assistants/{assistant_id}", headers=auth_headers(token)
+        f"/api/v1/agents/{agent_id}", headers=auth_headers(token)
     )
     assert resp.status_code == 204
 
     resp2 = await client.delete(
-        f"/api/v1/assistants/{assistant_id}", headers=auth_headers(token)
+        f"/api/v1/agents/{agent_id}", headers=auth_headers(token)
     )
     assert resp2.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_delete_assistant_not_owned_returns_404(
+async def test_delete_agent_not_owned_returns_404(
     client: AsyncClient, register_and_login, auth_headers
 ):
-    token_owner = await register_and_login("delown.asst@example.com")
-    token_other = await register_and_login("delother.asst@example.com")
+    token_owner = await register_and_login("delown.agent@example.com")
+    token_other = await register_and_login("delother.agent@example.com")
     cred_id = await _create_llm_credential(client, token_owner, auth_headers)
     created = await client.post(
-        "/api/v1/assistants/",
+        "/api/v1/agents/",
         headers=auth_headers(token_owner),
-        json=_sample_assistant(cred_id),
+        json=_sample_agent(cred_id),
     )
-    assistant_id = created.json()["id"]
+    agent_id = created.json()["id"]
 
     resp = await client.delete(
-        f"/api/v1/assistants/{assistant_id}", headers=auth_headers(token_other)
+        f"/api/v1/agents/{agent_id}", headers=auth_headers(token_other)
     )
     assert resp.status_code == 404
 
@@ -465,19 +517,19 @@ async def test_delete_assistant_not_owned_returns_404(
 @pytest.mark.asyncio
 async def test_endpoints_require_auth(client: AsyncClient):
     dummy_id = str(uuid.uuid4())
-    body = _sample_assistant(dummy_id)
+    body = _sample_agent(dummy_id)
 
-    resp = await client.get("/api/v1/assistants/")
+    resp = await client.get("/api/v1/agents/")
     assert resp.status_code in {401, 403}
 
-    resp = await client.post("/api/v1/assistants/", json=body)
+    resp = await client.post("/api/v1/agents/", json=body)
     assert resp.status_code in {401, 403}
 
-    resp = await client.get(f"/api/v1/assistants/{dummy_id}")
+    resp = await client.get(f"/api/v1/agents/{dummy_id}")
     assert resp.status_code in {401, 403}
 
-    resp = await client.patch(f"/api/v1/assistants/{dummy_id}", json={"name": "x"})
+    resp = await client.patch(f"/api/v1/agents/{dummy_id}", json={"name": "x"})
     assert resp.status_code in {401, 403}
 
-    resp = await client.delete(f"/api/v1/assistants/{dummy_id}")
+    resp = await client.delete(f"/api/v1/agents/{dummy_id}")
     assert resp.status_code in {401, 403}

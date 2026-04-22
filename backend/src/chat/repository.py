@@ -70,7 +70,7 @@ class ChatMessageRepository(BaseRepository[ChatMessage]):
         *,
         sender_name: str | None = None,
         user_id: uuid.UUID | None = None,
-        assistant_id: uuid.UUID | None = None,
+        agent_id: uuid.UUID | None = None,
         error: str | None = None,
         token_count: int | None = None,
     ) -> ChatMessage:
@@ -80,7 +80,7 @@ class ChatMessageRepository(BaseRepository[ChatMessage]):
             content=content,
             sender_name=sender_name,
             user_id=user_id,
-            assistant_id=assistant_id,
+            agent_id=agent_id,
             error=error,
             token_count=token_count,
         )

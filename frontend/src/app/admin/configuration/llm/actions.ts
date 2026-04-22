@@ -17,7 +17,7 @@ export type DeleteLlmCredentialResult =
  * object so the client can localize the error without round-tripping the
  * translated string through the action boundary.
  *
- * A 409 from the backend signals `LLMCredentialInUseError` (an assistant
+ * A 409 from the backend signals `LLMCredentialInUseError` (an agent
  * references the credential). Any other failure is surfaced as "generic".
  */
 export async function deleteLlmCredentialAction(

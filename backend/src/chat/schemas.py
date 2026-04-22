@@ -31,7 +31,7 @@ class ChatMessageRead(BaseModel):
     content: dict
     sender_name: str | None
     user_id: uuid.UUID | None
-    assistant_id: uuid.UUID | None
+    agent_id: uuid.UUID | None
     error: str | None
     token_count: int | None
     created_at: datetime

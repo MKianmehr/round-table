@@ -11,7 +11,7 @@ from src.core.database import Base
 from src.core.encryption import EncryptedString
 
 if TYPE_CHECKING:
-    from src.assistants.models import Assistant
+    from src.agents.models import Agent
     from src.users.models import User
 
 
@@ -45,7 +45,7 @@ class LLMCredential(Base):
 
     user: Mapped["User"] = relationship(back_populates="llm_credentials")
 
-    assistants: Mapped[list["Assistant"]] = relationship(
+    agents: Mapped[list["Agent"]] = relationship(
         back_populates="llm_credential",
         passive_deletes=True,
     )

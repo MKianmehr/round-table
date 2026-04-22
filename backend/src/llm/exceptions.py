@@ -35,4 +35,4 @@ class LLMCredentialAlreadyExistsError(ConflictError):
 
 class LLMCredentialInUseError(ConflictError):
     def __init__(self):
-        super().__init__(detail="LLM credential is in use by one or more assistants")
+        super().__init__(detail="LLM credential is in use by one or more agents")

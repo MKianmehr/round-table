@@ -63,7 +63,7 @@
       },
       "errors": {
         "nameTaken": "A credential with this name already exists",
-        "inUse": "This credential is in use by an assistant and cannot be deleted",
+        "inUse": "This credential is in use by an agent and cannot be deleted",
         "generic": "Something went wrong. Please try again."
       },
       "delete": {

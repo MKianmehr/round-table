@@ -8,7 +8,7 @@ from src.auth.constants import UserRole
 from src.core.database import Base
 
 if TYPE_CHECKING:
-    from src.assistants.models import Assistant
+    from src.agents.models import Agent
     from src.auth.models import RefreshToken
     from src.chat.models import ChatMessage, ChatThread
     from src.llm.models import LLMCredential
@@ -48,7 +48,7 @@ class User(Base):
         passive_deletes=True,
     )
 
-    assistants: Mapped[list["Assistant"]] = relationship(
+    agents: Mapped[list["Agent"]] = relationship(
         back_populates="user",
         passive_deletes=True,
     )

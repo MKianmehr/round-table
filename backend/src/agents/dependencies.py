@@ -1,11 +1,11 @@
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.assistants.service import AssistantService
+from src.agents.service import AgentService
 from src.core.dependencies import get_db
 
 
-def get_assistant_service(
+def get_agent_service(
     session: AsyncSession = Depends(get_db),
-) -> AssistantService:
-    return AssistantService(session)
+) -> AgentService:
+    return AgentService(session)

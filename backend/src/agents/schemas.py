@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class StarterMessage(BaseModel):
@@ -9,11 +9,15 @@ class StarterMessage(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
 
 
-class AssistantCreate(BaseModel):
+class AgentCreate(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
     name: str = Field(min_length=1, max_length=100)
     description: str | None = Field(default=None, max_length=500)
     icon: str | None = Field(default=None, max_length=50)
     system_prompt: str = Field(min_length=1)
+    model_name: str = Field(min_length=1, max_length=100)
+    model_settings: dict = Field(default_factory=dict)
     tools: list[str] = Field(default_factory=list)
     starter_messages: list[StarterMessage] = Field(default_factory=list)
     is_public: bool = False
@@ -21,11 +25,15 @@ class AssistantCreate(BaseModel):
     llm_credential_id: uuid.UUID
 
 
-class AssistantUpdate(BaseModel):
+class AgentUpdate(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
     name: str | None = Field(default=None, min_length=1, max_length=100)
     description: str | None = Field(default=None, max_length=500)
     icon: str | None = Field(default=None, max_length=50)
     system_prompt: str | None = Field(default=None, min_length=1)
+    model_name: str | None = Field(default=None, min_length=1, max_length=100)
+    model_settings: dict | None = None
     tools: list[str] | None = None
     starter_messages: list[StarterMessage] | None = None
     is_public: bool | None = None
@@ -33,12 +41,16 @@ class AssistantUpdate(BaseModel):
     llm_credential_id: uuid.UUID | None = None
 
 
-class AssistantRead(BaseModel):
+class AgentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
+
     id: uuid.UUID
     name: str
     description: str | None
     icon: str | None
     system_prompt: str
+    model_name: str
+    model_settings: dict
     tools: list[str]
     starter_messages: list[StarterMessage]
     is_public: bool
@@ -47,5 +59,3 @@ class AssistantRead(BaseModel):
     user_id: uuid.UUID
     created_at: datetime
     updated_at: datetime
-
-    model_config = {"from_attributes": True}

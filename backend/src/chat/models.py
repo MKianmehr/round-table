@@ -11,7 +11,7 @@ from src.core.database import Base
 from src.core.mixins import SoftDeleteMixin
 
 if TYPE_CHECKING:
-    from src.assistants.models import Assistant
+    from src.agents.models import Agent
     from src.users.models import User
 
 
@@ -50,7 +50,7 @@ class ChatMessage(Base):
     __table_args__ = (
         Index("ix_chat_messages_thread_created", "thread_id", "created_at"),
         CheckConstraint(
-            "(user_id IS NULL) OR (assistant_id IS NULL)",
+            "(user_id IS NULL) OR (agent_id IS NULL)",
             name="ck_chat_messages_single_author",
         ),
     )
@@ -76,13 +76,13 @@ class ChatMessage(Base):
         nullable=True,
         index=True,
     )
-    assistant_id: Mapped[uuid.UUID | None] = mapped_column(
+    agent_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("assistants.id", ondelete="SET NULL"),
+        ForeignKey("agents.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
 
     thread: Mapped["ChatThread"] = relationship(back_populates="messages")
     user: Mapped["User | None"] = relationship(back_populates="chat_messages")
-    assistant: Mapped["Assistant | None"] = relationship(back_populates="messages")
+    agent: Mapped["Agent | None"] = relationship(back_populates="messages")
