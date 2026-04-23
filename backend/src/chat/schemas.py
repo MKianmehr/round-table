@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.agents.schemas import AgentRead
 from src.chat.models import MessageRole
 
 __all__ = ["MessageRole"]
@@ -64,6 +65,11 @@ class ChatRequest(BaseModel):
 
 class ChatThreadCreate(BaseModel):
     title: str = Field(min_length=1, max_length=256)
+    agent_ids: list[uuid.UUID] = Field(default_factory=list)
+
+
+class ChatThreadAgentsUpdate(BaseModel):
+    agent_ids: list[uuid.UUID] = Field(default_factory=list)
 
 
 class ChatMessageRead(BaseModel):
@@ -102,3 +108,4 @@ class ChatThreadListItem(BaseModel):
 
 class ChatThreadDetail(ChatThreadRead):
     messages: list[ChatMessageRead] = Field(default_factory=list)
+    agents: list[AgentRead] = Field(default_factory=list)

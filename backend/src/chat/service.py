@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from langchain_core.messages import (
     AIMessage,
@@ -21,6 +21,8 @@ from langchain_core.messages import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agents.schemas import AgentRead
+from src.agents.service import AgentService
 from src.chat.exceptions import ChatThreadNotFoundError
 from src.chat.models import ChatMessage, ChatThread, MessageRole
 from src.chat.repository import ChatMessageRepository, ChatThreadRepository
@@ -44,7 +46,17 @@ class ChatService:
     async def create_thread(
         self, user_id: uuid.UUID, data: ChatThreadCreate
     ) -> ChatThreadRead:
+        # Validate agent ids first so a failure doesn't leave an orphan thread
+        # behind (the session would rollback anyway, but fail-fast is clearer).
+        agents_to_assign: list = []
+        if data.agent_ids:
+            agents_to_assign = await AgentService(self.session).load_for_chat(
+                data.agent_ids, user_id
+            )
         thread = await self.thread_repo.create(title=data.title, user_id=user_id)
+        if agents_to_assign:
+            thread.agents = agents_to_assign
+            await self.session.flush()
         return ChatThreadRead.model_validate(thread)
 
     async def list_threads(
@@ -84,6 +96,58 @@ class ChatService:
             thread_id, skip=skip, limit=limit
         )
         return [ChatMessageRead.model_validate(m) for m in messages]
+
+    # ── Thread ↔ Agents roster ──────────────────────────────
+
+    async def list_thread_agents(
+        self, thread_id: uuid.UUID, user_id: uuid.UUID
+    ) -> list[AgentRead]:
+        thread = await self.thread_repo.get_user_thread_with_agents(thread_id, user_id)
+        if not thread:
+            raise ChatThreadNotFoundError
+        return [AgentRead.model_validate(a) for a in thread.agents]
+
+    async def set_thread_agents(
+        self,
+        thread_id: uuid.UUID,
+        agent_ids: Sequence[uuid.UUID],
+        user_id: uuid.UUID,
+    ) -> list[AgentRead]:
+        thread = await self.thread_repo.get_user_thread_with_agents(thread_id, user_id)
+        if not thread:
+            raise ChatThreadNotFoundError
+        agents_to_assign: list = []
+        if agent_ids:
+            agents_to_assign = await AgentService(self.session).load_for_chat(
+                list(agent_ids), user_id
+            )
+        thread.agents = agents_to_assign
+        await self.session.flush()
+        return [AgentRead.model_validate(a) for a in thread.agents]
+
+    async def add_thread_agent(
+        self, thread_id: uuid.UUID, agent_id: uuid.UUID, user_id: uuid.UUID
+    ) -> None:
+        thread = await self.thread_repo.get_user_thread_with_agents(thread_id, user_id)
+        if not thread:
+            raise ChatThreadNotFoundError
+        agents = await AgentService(self.session).load_for_chat([agent_id], user_id)
+        agent = agents[0]
+        if agent.id not in {a.id for a in thread.agents}:
+            thread.agents.append(agent)
+            await self.session.flush()
+
+    async def remove_thread_agent(
+        self, thread_id: uuid.UUID, agent_id: uuid.UUID, user_id: uuid.UUID
+    ) -> None:
+        thread = await self.thread_repo.get_user_thread_with_agents(thread_id, user_id)
+        if not thread:
+            raise ChatThreadNotFoundError
+        for agent in list(thread.agents):
+            if agent.id == agent_id:
+                thread.agents.remove(agent)
+                await self.session.flush()
+                return
 
     # ── Streaming-path helpers ──────────────────────────────
 

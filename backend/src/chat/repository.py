@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from src.chat.models import ChatMessage, ChatThread, MessageRole
 from src.core.repository import BaseRepository
@@ -35,6 +36,28 @@ class ChatThreadRepository(BaseRepository[ChatThread]):
             ChatThread.id == thread_id,
             ChatThread.user_id == user_id,
             ChatThread.deleted.is_(False),
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_user_thread_with_agents(
+        self, thread_id: uuid.UUID, user_id: uuid.UUID
+    ) -> ChatThread | None:
+        """Thread lookup that explicitly eager-loads the agents roster.
+
+        Management endpoints mutate ``thread.agents`` and read it back in the
+        same request; making the eager load explicit documents the intent and
+        keeps the path robust if the relationship's default loading strategy
+        ever changes.
+        """
+        stmt = (
+            select(ChatThread)
+            .options(selectinload(ChatThread.agents))
+            .where(
+                ChatThread.id == thread_id,
+                ChatThread.user_id == user_id,
+                ChatThread.deleted.is_(False),
+            )
         )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()

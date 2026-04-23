@@ -12,12 +12,14 @@ import uuid
 
 from fastapi import APIRouter, Depends, Query, Request, status
 
+from src.agents.schemas import AgentRead
 from src.auth.dependencies import get_current_user
 from src.chat.dependencies import get_chat_service
 from src.chat.orchestration_service import ChatOrchestrationService
 from src.chat.schemas import (
     ChatMessageRead,
     ChatRequest,
+    ChatThreadAgentsUpdate,
     ChatThreadCreate,
     ChatThreadDetail,
     ChatThreadListItem,
@@ -85,6 +87,54 @@ async def list_messages(
     return await service.list_messages(
         thread_id, current_user.id, skip=skip, limit=limit
     )
+
+
+# ── Thread ↔ Agents roster ───────────────────────────────────
+
+
+@router.get("/threads/{thread_id}/agents", response_model=list[AgentRead])
+async def list_thread_agents(
+    thread_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    service: ChatService = Depends(get_chat_service),
+):
+    return await service.list_thread_agents(thread_id, current_user.id)
+
+
+@router.put("/threads/{thread_id}/agents", response_model=list[AgentRead])
+async def replace_thread_agents(
+    thread_id: uuid.UUID,
+    body: ChatThreadAgentsUpdate,
+    current_user: User = Depends(get_current_user),
+    service: ChatService = Depends(get_chat_service),
+):
+    return await service.set_thread_agents(thread_id, body.agent_ids, current_user.id)
+
+
+@router.post(
+    "/threads/{thread_id}/agents/{agent_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def add_thread_agent(
+    thread_id: uuid.UUID,
+    agent_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    service: ChatService = Depends(get_chat_service),
+):
+    await service.add_thread_agent(thread_id, agent_id, current_user.id)
+
+
+@router.delete(
+    "/threads/{thread_id}/agents/{agent_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def remove_thread_agent(
+    thread_id: uuid.UUID,
+    agent_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    service: ChatService = Depends(get_chat_service),
+):
+    await service.remove_thread_agent(thread_id, agent_id, current_user.id)
 
 
 # ── Round-table streaming endpoint ───────────────────────────

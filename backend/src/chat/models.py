@@ -2,7 +2,18 @@ import uuid
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Table,
+    Text,
+    func,
+)
 from sqlalchemy import Enum as SQLAlchemyEnum
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -20,6 +31,31 @@ class MessageRole(StrEnum):
     ASSISTANT = "assistant"
     SYSTEM = "system"
     TOOL = "tool"
+
+
+chat_thread_agents = Table(
+    "chat_thread_agents",
+    Base.metadata,
+    Column(
+        "thread_id",
+        UUID(as_uuid=True),
+        ForeignKey("chat_threads.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "agent_id",
+        UUID(as_uuid=True),
+        ForeignKey("agents.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "created_at",
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    ),
+    Index("ix_chat_thread_agents_agent_id", "agent_id"),
+)
 
 
 class ChatThread(Base, SoftDeleteMixin):
@@ -42,6 +78,13 @@ class ChatThread(Base, SoftDeleteMixin):
         cascade="all, delete-orphan",
         order_by="ChatMessage.created_at",
         lazy="selectin",
+    )
+
+    agents: Mapped[list["Agent"]] = relationship(
+        "Agent",
+        secondary=chat_thread_agents,
+        lazy="selectin",
+        order_by="Agent.name",
     )
 
 
