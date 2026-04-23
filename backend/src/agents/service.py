@@ -1,13 +1,20 @@
+from __future__ import annotations
+
 import uuid
+from collections.abc import Sequence
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.exceptions import (
+    AgentAccessDeniedError,
     AgentAlreadyExistsError,
+    AgentInactiveError,
     AgentNotFoundError,
     InvalidAgentLLMCredentialError,
+    UnknownAgentIdsError,
 )
+from src.agents.models import Agent
 from src.agents.repository import AgentRepository
 from src.agents.schemas import AgentCreate, AgentRead, AgentUpdate
 from src.llm.repository import LLMCredentialRepository
@@ -54,7 +61,8 @@ class AgentService:
         user_id: uuid.UUID,
         data: AgentUpdate,
     ) -> AgentRead:
-        agent = await self.repo.get_user_agent(agent_id, user_id)
+        # Mutations require strict ownership — public visibility is read-only.
+        agent = await self.repo.get_owned_agent(agent_id, user_id)
         if not agent:
             raise AgentNotFoundError
         updates = data.model_dump(exclude_unset=True)
@@ -75,7 +83,35 @@ class AgentService:
         return AgentRead.model_validate(agent)
 
     async def delete(self, agent_id: uuid.UUID, user_id: uuid.UUID) -> None:
-        agent = await self.repo.get_user_agent(agent_id, user_id)
+        agent = await self.repo.get_owned_agent(agent_id, user_id)
         if not agent:
             raise AgentNotFoundError
         await self.repo.delete(agent_id)
+
+    async def load_for_chat(
+        self, agent_ids: Sequence[uuid.UUID], user_id: uuid.UUID
+    ) -> list[Agent]:
+        """Resolve agents for a chat request.
+
+        - Fails fast on unknown ids (frontend bug, not silent drop).
+        - Rejects inactive agents.
+        - Allows own + public-from-others; rejects private from others.
+        - Preserves request order so ordered-mode rotations are stable for
+          agents with the same priority.
+        """
+        agents = await self.repo.list_by_ids_with_credential(agent_ids)
+
+        found = {a.id for a in agents}
+        missing = [str(i) for i in agent_ids if i not in found]
+        if missing:
+            raise UnknownAgentIdsError(missing)
+
+        for a in agents:
+            if not a.is_active:
+                raise AgentInactiveError(a.name)
+            if a.user_id != user_id and not a.is_public:
+                raise AgentAccessDeniedError(a.name)
+
+        order = {aid: i for i, aid in enumerate(agent_ids)}
+        agents.sort(key=lambda a: order[a.id])
+        return agents

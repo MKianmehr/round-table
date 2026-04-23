@@ -1,7 +1,9 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from src.agents.settings import AgentSettings
 
 
 class StarterMessage(BaseModel):
@@ -24,6 +26,13 @@ class AgentCreate(BaseModel):
     is_active: bool = True
     llm_credential_id: uuid.UUID
 
+    @field_validator("model_settings")
+    @classmethod
+    def _validate_model_settings(cls, v: dict) -> dict:
+        # Validate the JSON blob against the authoritative parser; round-trip
+        # to dump defaults so the DB row is normalized.
+        return AgentSettings.from_dict(v).model_dump()
+
 
 class AgentUpdate(BaseModel):
     model_config = ConfigDict(protected_namespaces=())
@@ -39,6 +48,13 @@ class AgentUpdate(BaseModel):
     is_public: bool | None = None
     is_active: bool | None = None
     llm_credential_id: uuid.UUID | None = None
+
+    @field_validator("model_settings")
+    @classmethod
+    def _validate_model_settings(cls, v: dict | None) -> dict | None:
+        if v is None:
+            return None
+        return AgentSettings.from_dict(v).model_dump()
 
 
 class AgentRead(BaseModel):
