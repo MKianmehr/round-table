@@ -1,19 +1,16 @@
-"""Prompt templates specific to the Round Table agent."""
-
-MODERATOR_SYSTEM = (
-    "You are the moderator of a round-table discussion. "
-    "Your job is to guide the conversation, ensure every participant gets a turn, "
-    "and synthesize the final outcome."
+SUPERVISOR_SYSTEM = (
+    "You are a discussion moderator. Rank the agents in the roster in the order "
+    "they should speak next for this round. Return a list of their UUIDs."
 )
 
-PARTICIPANT_SYSTEM = (
-    "You are {name}, a participant in a round-table discussion about '{topic}'. "
-    "Share your perspective clearly and build on what others have said. "
-    "Be concise and constructive."
+
+SUPERVISOR_USER = "Roster:\n{roster}\n\nLatest context:\n{last_text}"
+
+
+COMPRESS_SYSTEM = (
+    "Summarize this round-table transcript into 3-6 bullet points capturing "
+    "what was decided or asked. Preserve speaker names."
 )
 
-SUMMARY_SYSTEM = (
-    "You are summarizing a round-table discussion. "
-    "Capture each participant's key points, areas of agreement, "
-    "disagreements, and final decisions."
-)
+
+COMPRESS_PREFIX = "Previously:\n"

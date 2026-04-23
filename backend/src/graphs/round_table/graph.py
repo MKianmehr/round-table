@@ -1,69 +1,55 @@
-"""LangGraph graph definition for the Round Table agent."""
+"""Round-table orchestrator graph.
 
-from typing import Any
+Custom ``StateGraph`` (not the prebuilt supervisor/handoffs/swarm) that
+cycles ``router`` → ``compress`` → ``speak`` → ``router`` until the round
+queue is exhausted and ``rounds_left == 0``.
+
+The orchestrator never queries the DB — runtimes + the summarizer LLM
+come in via ``context`` at invoke time, while user_id/thread_id live on
+state. See :class:`RTContext` / :class:`RTState` in ``state.py``.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from langgraph.graph import END, StateGraph
+from langgraph.graph.state import CompiledStateGraph
 
-from src.graphs.round_table.nodes import moderator_node, participant_node, summary_node
-from src.graphs.round_table.state import RoundTableState
+from src.graphs.round_table.nodes.compress import compress
+from src.graphs.round_table.nodes.router import router
+from src.graphs.round_table.nodes.speak import speak
+from src.graphs.round_table.state import RTContext, RTState
 
-MAX_ROUNDS = 3
-
-
-def should_continue(state: RoundTableState) -> str:
-    """Decide whether to continue the discussion or summarize."""
-    if state["round_number"] >= MAX_ROUNDS:
-        return "summarize"
-    if not state["participants"]:
-        return "summarize"
-    return "next_participant"
+if TYPE_CHECKING:
+    from src.core.resources import Resources
 
 
-def get_next_speaker(state: RoundTableState) -> dict:
-    """Rotate to the next participant."""
-    participants = state["participants"]
-    current_idx = (
-        participants.index(state["current_speaker"])
-        if state["current_speaker"] in participants
-        else -1
-    )
-    next_idx = (current_idx + 1) % len(participants)
-    return {"current_speaker": participants[next_idx]}
+def build_orchestrator(resources: Resources) -> CompiledStateGraph:
+    """Compile the round-table graph once. Call from the FastAPI lifespan."""
+    graph = StateGraph(RTState, context_schema=RTContext)
+    graph.add_node("router", router)
+    graph.add_node("compress", compress)
+    graph.add_node("speak", speak)
 
-
-def build_graph() -> StateGraph:
-    """Construct and compile the Round Table discussion graph."""
-    graph = StateGraph(RoundTableState)
-
-    # Add nodes
-    graph.add_node("moderator", moderator_node)
-    graph.add_node("rotate_speaker", get_next_speaker)
-    graph.add_node("participant", participant_node)
-    graph.add_node("summary", summary_node)
-
-    # Entry point
-    graph.set_entry_point("moderator")
-
-    # Edges
+    graph.set_entry_point("router")
     graph.add_conditional_edges(
-        "moderator",
-        should_continue,
-        {
-            "next_participant": "rotate_speaker",
-            "summarize": "summary",
-        },
+        "router",
+        _route_after_router,
+        {"compress": "compress", END: END},
     )
-    graph.add_edge("rotate_speaker", "participant")
-    graph.add_edge("participant", "moderator")
-    graph.add_edge("summary", END)
+    graph.add_edge("compress", "speak")
+    graph.add_edge("speak", "router")
 
-    return graph
-
-
-def compile_graph(checkpointer: Any = None):
-    """Compile the graph, optionally with a checkpointer for persistent state."""
-    return build_graph().compile(checkpointer=checkpointer)
+    return graph.compile(
+        checkpointer=resources.checkpointer,
+        store=resources.store,
+    )
 
 
-# Pre-compiled graph without checkpointer (for simple/test usage)
-round_table_graph = compile_graph()
+def _route_after_router(state: RTState) -> str:
+    queue = state.get("queue") or []
+    rounds_left = state.get("rounds_left", 0)
+    if not queue and rounds_left == 0:
+        return END
+    return "compress"
