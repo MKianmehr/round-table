@@ -1,16 +1,18 @@
 import logging
-from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
 from src import models as _models  # noqa: F401  # populate mapper registry
 from src.api.v1.router import api_v1_router
-from src.chat.checkpointer import close_checkpointer
-from src.core.cache import close_redis
 from src.core.config import get_settings
 from src.core.exceptions import AppError, app_exception_handler
-from src.core.middleware import RequestIdMiddleware, RequestTimingMiddleware
+from src.core.lifespan import lifespan
+from src.core.middleware import (
+    RequestIdMiddleware,
+    RequestTimingMiddleware,
+    UserIdMiddleware,
+)
 
 settings = get_settings()
 
@@ -18,14 +20,6 @@ logging.basicConfig(
     level=logging.DEBUG if settings.app.DEBUG else logging.INFO,
     format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
 )
-
-
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    """Startup and shutdown events."""
-    yield
-    await close_checkpointer()
-    await close_redis()
 
 
 def create_app() -> FastAPI:
@@ -37,7 +31,8 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # Middleware (order matters — outermost first)
+    # Middleware (order matters — outermost first).
+    # CORS must be outermost to handle preflights before anything else.
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.app.BACKEND_CORS_ORIGINS,
@@ -47,6 +42,10 @@ def create_app() -> FastAPI:
     )
     application.add_middleware(RequestTimingMiddleware)
     application.add_middleware(RequestIdMiddleware)
+    # UserIdMiddleware: populates request.state.user_id from Bearer JWT.
+    # Hot-path streaming uses it; CRUD routes still use Depends(get_current_user)
+    # for the DB-backed is_active check.
+    application.add_middleware(UserIdMiddleware)
 
     # Exception handlers
     application.add_exception_handler(AppError, app_exception_handler)
@@ -54,7 +53,7 @@ def create_app() -> FastAPI:
     # Routers
     application.include_router(api_v1_router)
 
-    # Health check
+    # Health check (does not depend on resources — useful pre-startup probe)
     @application.get("/health", tags=["Health"])
     async def health():
         return {"status": "ok"}
