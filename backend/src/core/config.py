@@ -1,16 +1,22 @@
 from functools import lru_cache
+from typing import TYPE_CHECKING
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+if TYPE_CHECKING:
+    from src.llm.models import LLMProvider
+
 
 class DatabaseSettings(BaseSettings):
-    """Reads: DATABASE_URL"""
+    """Reads: DATABASE_URL (asyncpg), DATABASE_URL_SYNC (psycopg3)."""
 
     model_config = SettingsConfigDict(extra="ignore")
 
     DATABASE_URL: str = (
         "postgresql+asyncpg://postgres:postgres@localhost:5433/roundtable"
     )
+    # psycopg3 URL (no +asyncpg). Used by LangGraph Saver/Store pool.
+    DATABASE_URL_SYNC: str = "postgresql://postgres:postgres@localhost:5433/roundtable"
 
     @property
     def async_url(self) -> str:
@@ -24,9 +30,9 @@ class DatabaseSettings(BaseSettings):
 class RedisSettings(BaseSettings):
     """Reads: REDIS_URL"""
 
-    model_config = SettingsConfigDict(env_prefix="REDIS_", extra="ignore")
+    model_config = SettingsConfigDict(extra="ignore")
 
-    URL: str = "redis://localhost:6379/0"
+    REDIS_URL: str = "redis://localhost:6379/0"
 
 
 class AuthSettings(BaseSettings):
@@ -67,6 +73,68 @@ class SecuritySettings(BaseSettings):
         return [k.strip() for k in self.ENCRYPTION_KEYS.split(",") if k.strip()]
 
 
+class EmbeddingsSettings(BaseSettings):
+    """Embedding model config for the LangGraph Store.
+
+    The API key is NOT read from env — it comes from an OpenAI
+    ``LLMCredential`` row looked up at startup. If no such credential
+    exists, long-term memory is disabled process-wide.
+    """
+
+    model_config = SettingsConfigDict(extra="ignore")
+
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+    EMBEDDING_DIMS: int = 1536
+
+
+class SummarizerSettings(BaseSettings):
+    """Per-provider model used when a user's memory credential provider dictates which.
+
+    The factory looks up the model by the credential's ``provider`` — so a
+    user whose memory credential is Anthropic gets the Anthropic-side model.
+    Tagged ``["nostream"]`` in the factory so tokens never leak to the wire.
+    """
+
+    model_config = SettingsConfigDict(env_prefix="SUMMARIZER_", extra="ignore")
+
+    OPENAI_MODEL: str = "gpt-4o-mini"
+    ANTHROPIC_MODEL: str = "claude-haiku-4-5"
+
+    def model_for(self, provider: "LLMProvider") -> str:
+        # Import here to avoid a config → llm.models → core.database → config
+        # cycle at module load time.
+        from src.llm.models import LLMProvider
+
+        match provider:
+            case LLMProvider.OPENAI:
+                return self.OPENAI_MODEL
+            case LLMProvider.ANTHROPIC:
+                return self.ANTHROPIC_MODEL
+
+
+class MemorySettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="MEMORY_", extra="ignore")
+
+    RECALL_SCORE_THRESHOLD: float = 0.35
+    DEDUPE_SCORE_THRESHOLD: float = 0.90
+    TTL_MINUTES: int = 60 * 24 * 90  # 90 days
+    SWEEP_INTERVAL_MINUTES: int = 60
+
+
+class StreamSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="STREAM_", extra="ignore")
+
+    QUEUE_MAXSIZE: int = 512
+    HEARTBEAT_SECONDS: float = 15.0
+
+
+class OrchestratorSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="AGENT_TRANSCRIPT_", extra="ignore")
+
+    COMPRESS_THRESHOLD: int = 30
+    KEEP_LAST: int = 8
+
+
 class AppSettings(BaseSettings):
     """Reads: APP_NAME, DEBUG, ENVIRONMENT, LANGSMITH_*, etc."""
 
@@ -92,9 +160,11 @@ class Settings(BaseSettings):
     auth: AuthSettings = AuthSettings()
     superuser: SuperuserSettings = SuperuserSettings()
     security: SecuritySettings = SecuritySettings()
-
-    # LLM settings live in src.llm.config.LLMSettings (loaded independently)
-    # to avoid circular imports — access via: from src.llm.config import LLMSettings
+    embeddings: EmbeddingsSettings = EmbeddingsSettings()
+    summarizer: SummarizerSettings = SummarizerSettings()
+    memory: MemorySettings = MemorySettings()
+    stream: StreamSettings = StreamSettings()
+    orchestrator: OrchestratorSettings = OrchestratorSettings()
 
 
 @lru_cache

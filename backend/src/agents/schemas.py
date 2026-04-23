@@ -29,9 +29,12 @@ class AgentCreate(BaseModel):
     @field_validator("model_settings")
     @classmethod
     def _validate_model_settings(cls, v: dict) -> dict:
-        # Validate the JSON blob against the authoritative parser; round-trip
-        # to dump defaults so the DB row is normalized.
-        return AgentSettings.from_dict(v).model_dump()
+        # Validate typed keys via AgentSettings (raises on e.g.
+        # thinking_budget < 1024), then return the user's dict verbatim so
+        # unknown keys are preserved and partial input round-trips on GET.
+        # The factory applies defaults at read time via AgentSettings.from_dict.
+        AgentSettings.from_dict(v)
+        return v
 
 
 class AgentUpdate(BaseModel):
@@ -54,7 +57,8 @@ class AgentUpdate(BaseModel):
     def _validate_model_settings(cls, v: dict | None) -> dict | None:
         if v is None:
             return None
-        return AgentSettings.from_dict(v).model_dump()
+        AgentSettings.from_dict(v)
+        return v
 
 
 class AgentRead(BaseModel):

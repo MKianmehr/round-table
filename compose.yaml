@@ -2,7 +2,10 @@ name: roundtable
 
 services:
   db:
-    image: postgres:17-alpine
+    # pgvector image required by LangGraph AsyncPostgresStore (semantic memory).
+    # Includes pgvector pre-built; AsyncPostgresStore.setup() runs
+    # `CREATE EXTENSION IF NOT EXISTS vector` against this.
+    image: pgvector/pgvector:pg17
     restart: unless-stopped
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
@@ -23,6 +26,22 @@ services:
       retries: 5
       start_period: 10s
 
+  redis:
+    # Used by ARQ (async background worker) for memory extraction + nightly cron.
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    networks:
+      - roundtable
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
   backend:
     build:
       context: ./backend
@@ -31,7 +50,12 @@ services:
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     environment:
+      # SQLAlchemy uses asyncpg.
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-roundtable}
+      # LangGraph Saver/Store use psycopg3 (different driver, different URL scheme).
+      DATABASE_URL_SYNC: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-roundtable}
+      # ARQ worker queue.
+      REDIS_URL: redis://redis:6379/0
       AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-change-me-in-production}
       SECURITY_ENCRYPTION_KEYS: ${SECURITY_ENCRYPTION_KEYS:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -45,6 +69,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       - roundtable
     healthcheck:
@@ -52,7 +78,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      # First boot runs alembic, seeds the superuser, and initializes the
+      # LangGraph saver+store schemas — gives lifespan enough headroom.
+      start_period: 60s
     develop:
       watch:
         - action: sync
@@ -121,4 +149,6 @@ networks:
 
 volumes:
   pgdata:
+    driver: local
+  redisdata:
     driver: local

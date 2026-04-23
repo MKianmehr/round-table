@@ -1,21 +1,32 @@
+"""Chat router — HTTP layer only.
+
+Thread CRUD uses ``Depends(get_current_user)`` for DB-backed ``is_active``
+enforcement. The streaming endpoint reads ``request.state.user_id`` from
+``UserIdMiddleware`` (already-decoded JWT) to skip a pre-stream DB lookup,
+and delegates the whole workflow to :class:`ChatOrchestrationService`.
+"""
+
+from __future__ import annotations
+
 import uuid
 
-from fastapi import APIRouter, Depends, Query, status
-from starlette.responses import StreamingResponse
+from fastapi import APIRouter, Depends, Query, Request, status
 
 from src.auth.dependencies import get_current_user
 from src.chat.dependencies import get_chat_service
+from src.chat.orchestration_service import ChatOrchestrationService
 from src.chat.schemas import (
     ChatMessageRead,
+    ChatRequest,
     ChatThreadCreate,
     ChatThreadDetail,
     ChatThreadListItem,
     ChatThreadRead,
-    NewChatRequest,
 )
 from src.chat.service import ChatService
-from src.chat.streaming import stream_round_table
-from src.core.database import get_session
+from src.chat.streaming import make_streaming_response
+from src.core.config import get_settings
+from src.core.exceptions import UnauthorizedError
 from src.users.models import User
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
@@ -63,9 +74,6 @@ async def delete_thread(
     await service.delete_thread(thread_id, current_user.id)
 
 
-# ── Messages ─────────────────────────────────────────────────
-
-
 @router.get("/threads/{thread_id}/messages", response_model=list[ChatMessageRead])
 async def list_messages(
     thread_id: uuid.UUID,
@@ -79,54 +87,34 @@ async def list_messages(
     )
 
 
-@router.post("/threads/{thread_id}/messages")
-async def send_message(
-    thread_id: uuid.UUID,
-    data: NewChatRequest,
-    current_user: User = Depends(get_current_user),
-):
-    """Send a message and stream the Round Table discussion as SSE.
+# ── Round-table streaming endpoint ───────────────────────────
 
-    Flow:
-      1. Verify thread ownership and save the user message (short-lived session)
-      2. Release DB connection back to pool
-      3. Return SSE StreamingResponse (no connection held during LLM streaming)
-      4. Post-stream: assistant messages saved via shielded_session()
-    """
-    # Pre-stream DB work with explicit session lifetime
-    async with get_session() as session:
-        from src.chat.service import ChatService
 
-        service = ChatService(session)
-        # Verify the user owns this thread (raises 404 if not)
-        await service.get_thread(thread_id, current_user.id)
-        # Persist the user's message before streaming begins
-        await service.save_user_message(
-            thread_id=thread_id,
-            user_id=current_user.id,
-            content={
-                "text": data.user_query,
-                "metadata": {
-                    "participants": data.participants,
-                    "topic": data.topic,
-                },
-            },
-        )
-        await session.commit()
-    # Session closed — connection returned to pool
+@router.post("")
+async def post_chat(request: Request, body: ChatRequest):
+    """Run the round-table graph and stream the Vercel AI SDK wire format."""
+    user_id = _require_user_id(request)
 
-    return StreamingResponse(
-        stream_round_table(
-            thread_id=thread_id,
-            user_query=data.user_query,
-            participants=data.participants,
-            topic=data.topic,
-        ),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "X-Accel-Buffering": "no",
-            "x-vercel-ai-ui-message-stream": "v1",
-        },
+    orchestration = ChatOrchestrationService(
+        resources=request.app.state.resources,
+        graph=request.app.state.orchestrator,
     )
+    emitter, driver_task = await orchestration.start_round_table(
+        user_id=user_id, body=body, request=request
+    )
+
+    return make_streaming_response(
+        emitter,
+        driver_task,
+        heartbeat_seconds=get_settings().stream.HEARTBEAT_SECONDS,
+    )
+
+
+# ── Helpers ─────────────────────────────────────────────────
+
+
+def _require_user_id(request: Request) -> uuid.UUID:
+    user_id = getattr(request.state, "user_id", None)
+    if not isinstance(user_id, uuid.UUID):
+        raise UnauthorizedError("Missing or invalid bearer token")
+    return user_id
