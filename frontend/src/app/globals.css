@@ -38,6 +38,20 @@
   --shadow-card:
     0 1px 2px 0 rgb(0 0 0 / 0.04),
     0 8px 24px -4px rgb(0 0 0 / 0.08);
+
+  /* Code syntax highlighting — VS Code "Light+" palette. Scoped to `.hljs`
+     selectors below; not exposed as Tailwind utilities because nothing
+     outside the markdown renderer should consume these. */
+  --code-keyword: #0000ff;
+  --code-control: #af00db;
+  --code-string: #a31515;
+  --code-number: #098658;
+  --code-comment: #008000;
+  --code-function: #795e26;
+  --code-type: #267f99;
+  --code-variable: #001080;
+  --code-tag: #800000;
+  --code-meta: #0451a5;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -64,6 +78,18 @@
     --shadow-card:
       0 1px 2px 0 rgb(0 0 0 / 0.6),
       0 8px 24px -4px rgb(0 0 0 / 0.5);
+
+    /* Code syntax — VS Code "Dark+". */
+    --code-keyword: #569cd6;
+    --code-control: #c586c0;
+    --code-string: #ce9178;
+    --code-number: #b5cea8;
+    --code-comment: #6a9955;
+    --code-function: #dcdcaa;
+    --code-type: #4ec9b0;
+    --code-variable: #9cdcfe;
+    --code-tag: #569cd6;
+    --code-meta: #9cdcfe;
   }
 }
 
@@ -104,4 +130,79 @@ body {
     "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Highlight.js class map (emitted by rehype-highlight).
+   All colors come from `--code-*` tokens that auto-swap between
+   VS Code Light+ and Dark+ via `prefers-color-scheme`.
+   ───────────────────────────────────────────────────────────── */
+.hljs {
+  color: var(--text-05);
+  background: transparent;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-section,
+.hljs-link,
+.hljs-meta .hljs-keyword {
+  color: var(--code-keyword);
+}
+.hljs-symbol,
+.hljs-bullet,
+.hljs-built_in .hljs-name {
+  color: var(--code-control);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-attribute,
+.hljs-addition {
+  color: var(--code-string);
+}
+.hljs-number,
+.hljs-doctag {
+  color: var(--code-number);
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--code-comment);
+  font-style: italic;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-function .hljs-title {
+  color: var(--code-function);
+}
+.hljs-title.class_,
+.hljs-type,
+.hljs-built_in,
+.hljs-class .hljs-title {
+  color: var(--code-type);
+}
+.hljs-variable,
+.hljs-template-variable,
+.hljs-attr,
+.hljs-name,
+.hljs-params,
+.hljs-property {
+  color: var(--code-variable);
+}
+.hljs-tag,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: var(--code-tag);
+}
+.hljs-meta,
+.hljs-meta-string {
+  color: var(--code-meta);
+}
+.hljs-deletion {
+  color: var(--code-string);
+}
+.hljs-strong {
+  font-weight: 600;
+}
+.hljs-emphasis {
+  font-style: italic;
 }

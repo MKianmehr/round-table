@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from langgraph.graph import END, StateGraph
+from langgraph.graph import StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from src.graphs.round_table.nodes.compress import compress
@@ -33,23 +33,10 @@ def build_orchestrator(resources: Resources) -> CompiledStateGraph:
     graph.add_node("speak", speak)
 
     graph.set_entry_point("router")
-    graph.add_conditional_edges(
-        "router",
-        _route_after_router,
-        {"compress": "compress", END: END},
-    )
-    graph.add_edge("compress", "speak")
-    graph.add_edge("speak", "router")
+    # Transitions (router -> compress -> speak -> router) and END
+    # are handled dynamically by returning Command() from the nodes.
 
     return graph.compile(
         checkpointer=resources.checkpointer,
         store=resources.store,
     )
-
-
-def _route_after_router(state: RTState) -> str:
-    queue = state.get("queue") or []
-    rounds_left = state.get("rounds_left", 0)
-    if not queue and rounds_left == 0:
-        return END
-    return "compress"

@@ -28,9 +28,47 @@
     "passwordShow": "Show password",
     "passwordHide": "Hide password"
   },
+  "chat": {
+    "title": "Chat",
+    "newChat": "New chat",
+    "emptyTitle": "Start a new conversation",
+    "emptySubtitle": "Pick one or more agents, type a message, and hit send.",
+    "emptyNoAgents": "You don't have any agents yet. Create one to start chatting.",
+    "inputPlaceholder": "Message the round table…",
+    "send": "Send message",
+    "stop": "Stop generating",
+    "typing": "is typing…",
+    "noAgentsTitle": "No agents configured",
+    "noAgentsBody": "Create at least one agent before you can start a chat.",
+    "noAgentsCta": "Create an agent",
+    "agentSelector": {
+      "addAgent": "Add agent",
+      "removeAgent": "Remove",
+      "searchPlaceholder": "Search agents",
+      "empty": "No matching agents.",
+      "manageLink": "Manage agents →",
+      "required": "Select at least one agent to send a message."
+    },
+    "threadList": {
+      "heading": "Recent chats",
+      "empty": "No conversations yet.",
+      "untitled": "New chat",
+      "deleteLabel": "Delete",
+      "deleteConfirmTitle": "Delete conversation",
+      "deleteConfirmBody": "Delete \"{name}\"? This cannot be undone.",
+      "deleteConfirmSubmit": "Delete",
+      "deleteConfirmCancel": "Cancel",
+      "manageAgents": "Manage agents"
+    },
+    "errors": {
+      "streamFailed": "Something went wrong while streaming. Try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
   "admin": {
     "nav": {
       "brand": "Round Table",
+      "chat": "Chat",
       "agents": "Agents",
       "llm": "LLM Credentials",
       "openMenu": "Open menu",

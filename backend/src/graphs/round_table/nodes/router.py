@@ -5,7 +5,9 @@ from typing import cast
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage
+from langgraph.graph import END
 from langgraph.runtime import Runtime
+from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 from src.agents.factory import AgentRuntime
@@ -21,7 +23,7 @@ class SupervisorDecision(BaseModel):
     )
 
 
-async def router(state: RTState, runtime: Runtime[RTContext]) -> dict:
+async def router(state: RTState, runtime: Runtime[RTContext]) -> Command:
     """Pick the next speaker; rebuild the queue between rounds until exhausted."""
     queue = list(state.get("queue") or [])
     rounds_left = int(state.get("rounds_left", 0))
@@ -35,7 +37,13 @@ async def router(state: RTState, runtime: Runtime[RTContext]) -> dict:
             runtimes, mode, state.get("messages") or [], summarizer
         )
 
-    return {"queue": queue, "rounds_left": rounds_left}
+    if not queue and rounds_left == 0:
+        return Command(goto=END)
+
+    return Command(
+        goto="compress",
+        update={"queue": queue, "rounds_left": rounds_left},
+    )
 
 
 async def _build_round_queue(

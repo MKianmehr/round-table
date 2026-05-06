@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from langchain_core.messages import BaseMessage, RemoveMessage, SystemMessage
 from langgraph.runtime import Runtime
+from langgraph.types import Command
 
 from src.core.config import get_settings
 from src.graphs.round_table.prompts import COMPRESS_PREFIX, COMPRESS_SYSTEM
 from src.graphs.round_table.state import RTContext, RTState
 
 
-async def compress(state: RTState, runtime: Runtime[RTContext]) -> dict:
+async def compress(state: RTState, runtime: Runtime[RTContext]) -> Command:
     """Bound the shared transcript to keep it under the model's context window.
 
     ``RTState.messages`` uses ``add_messages`` as the reducer, which APPENDS
@@ -25,7 +26,7 @@ async def compress(state: RTState, runtime: Runtime[RTContext]) -> dict:
     cfg = get_settings().orchestrator
     messages = list(state.get("messages") or [])
     if len(messages) <= cfg.COMPRESS_THRESHOLD:
-        return {}
+        return Command(goto="speak")
 
     keep_last = cfg.KEEP_LAST
     split_idx = len(messages) - keep_last
@@ -75,7 +76,7 @@ async def compress(state: RTState, runtime: Runtime[RTContext]) -> dict:
             if mid:
                 updates.append(RemoveMessage(id=mid))
 
-    return {"messages": updates}
+    return Command(goto="speak", update={"messages": updates})
 
 
 def _format_message(m: BaseMessage) -> str:

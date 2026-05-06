@@ -46,4 +46,6 @@ export const ROUTES = {
   adminAgents: "/admin/agents",
   createAgent: "/app/agents/create",
   editAgent: (id: string) => `/app/agents/${id}/edit`,
+  chat: "/app/chat",
+  chatThread: (id: string) => `/app/chat/${id}`,
 } as const;

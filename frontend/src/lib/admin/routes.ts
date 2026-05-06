@@ -1,4 +1,4 @@
-import { Bot, Cpu, type LucideIcon } from "lucide-react";
+import { Bot, Cpu, MessageCircle, type LucideIcon } from "lucide-react";
 
 /**
  * Onyx-inspired route table: a single source of truth for every
@@ -18,6 +18,12 @@ export interface AdminRoute {
 }
 
 export const ADMIN_ROUTES = {
+  CHAT: {
+    path: "/app/chat",
+    icon: MessageCircle,
+    titleKey: "chat.title",
+    sidebarKey: "admin.nav.chat",
+  },
   AGENTS: {
     path: "/admin/agents",
     icon: Bot,
@@ -33,6 +39,7 @@ export const ADMIN_ROUTES = {
 } as const satisfies Record<string, AdminRoute>;
 
 export const ADMIN_NAV: readonly AdminRoute[] = [
+  ADMIN_ROUTES.CHAT,
   ADMIN_ROUTES.AGENTS,
   ADMIN_ROUTES.LLM_MODELS,
 ];
